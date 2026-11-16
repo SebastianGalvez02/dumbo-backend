@@ -53,7 +53,6 @@ Dirección local configurada: http://localhost:5033
 
 ## Endpoints iniciales
 
-- GET /weatherforecast: datos de ejemplo de la plantilla.
 - GET /openapi/v1.json: documento OpenAPI disponible en desarrollo.
 
 ## Detener la aplicación
