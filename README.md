@@ -51,6 +51,19 @@ dotnet run --project src/Dumbo.Api --launch-profile http
 
 Dirección local configurada: http://localhost:5033
 
+### Correos en desarrollo 
+levantar Mailpit con:
+```powershell
+docker run -d --name mailpit -p 8025:8025 -p 1025:1025 axllent/mailpit
+```
+y ver los correos en http://localhost:8025.
+
+```powershell
+docker start mailpit   # iniciar
+docker stop mailpit    # detener
+docker ps              # ver si está corriendo
+```
+
 ## Endpoints iniciales
 
 - GET /openapi/v1.json: documento OpenAPI disponible en desarrollo.
