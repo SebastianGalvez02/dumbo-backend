@@ -7,8 +7,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Dumbo.Api.Integrations.Email;
+using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var conexionMySql = builder.Configuration.GetConnectionString("MySql");
+if (!string.IsNullOrWhiteSpace(conexionMySql))
+{
+    builder.Services.AddSingleton(_ => new MySqlDataSourceBuilder(conexionMySql).Build());
+}
 
 // Repositorios (Singleton: los datos de prueba viven mientras la API esté corriendo)
 builder.Services.AddSingleton<IUsuarioRepository, UsuarioRepository>();
@@ -73,6 +80,13 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+if (!string.IsNullOrWhiteSpace(conexionMySql))
+{
+    var origen = app.Services.GetRequiredService<MySqlDataSource>();
+    await using var conexion = await origen.OpenConnectionAsync();
+    app.Logger.LogInformation("Conexión con MySQL verificada.");
+}
 
 if (app.Environment.IsDevelopment())
 {
