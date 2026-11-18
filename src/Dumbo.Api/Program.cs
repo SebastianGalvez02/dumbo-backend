@@ -12,10 +12,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Repositorios (Singleton: los datos de prueba viven mientras la API esté corriendo)
 builder.Services.AddSingleton<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddSingleton<IProductoRepository, ProductoRepository>();
 
 // Servicios
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITrabajadorService, TrabajadorService>();
+builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 
 // Correo: SMTP
