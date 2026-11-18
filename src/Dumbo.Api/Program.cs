@@ -15,6 +15,7 @@ builder.Services.AddSingleton<IUsuarioRepository, UsuarioRepository>();
 
 // Servicios
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ITrabajadorService, TrabajadorService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 
 // Correo: SMTP
