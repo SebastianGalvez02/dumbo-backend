@@ -51,6 +51,14 @@ public class UsuarioRepository : IUsuarioRepository
         }
     }
 
+    public List<Usuario> ListarClientes()
+    {
+        lock (_candado)
+        {
+            return _usuarios.Where(u => u.Rol == Rol.Cliente).ToList();
+        }
+    }
+
     public bool CrearTrabajador(Usuario usuario)
     {
         lock (_candado)
@@ -110,5 +118,22 @@ public class UsuarioRepository : IUsuarioRepository
     private Usuario? BuscarTrabajador(int id)
     {
         return _usuarios.FirstOrDefault(u => u.Id == id && u.Rol == Rol.Trabajador);
+    }
+
+    public bool CrearCliente(Usuario usuario)
+    {
+        lock (_candado)
+        {
+            if (BuscarPorCorreo(usuario.Correo) is not null)
+            {
+                return false;
+            }
+
+            usuario.Id = _usuarios.Select(u => u.Id).DefaultIfEmpty().Max() + 1;
+            usuario.Correo = usuario.Correo.Trim();
+            usuario.Rol = Rol.Cliente;
+            _usuarios.Add(usuario);
+            return true;
+        }
     }
 }

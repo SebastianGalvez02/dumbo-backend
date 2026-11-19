@@ -24,6 +24,7 @@ builder.Services.AddSingleton<IProductoRepository, ProductoRepository>();
 // Servicios
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITrabajadorService, TrabajadorService>();
+builder.Services.AddScoped<IRegistroService, RegistroService>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<ImportacionProductosService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
