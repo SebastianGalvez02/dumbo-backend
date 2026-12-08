@@ -2,6 +2,7 @@ namespace Dumbo.Api.Models;
 
 public class Producto
 {
+    public int Id { get; set; }
     public string Codigo { get; init; } = string.Empty;
     public string Nombre { get; init; } = string.Empty;
     public string Categoria { get; init; } = string.Empty;

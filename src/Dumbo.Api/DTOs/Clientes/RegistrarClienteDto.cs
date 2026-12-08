@@ -17,5 +17,6 @@ public class RegistrarClienteDto
 
     [Required(ErrorMessage = "El correo es obligatorio")]
     [EmailAddress(ErrorMessage = "El correo no tiene un formato válido")]
+    [MaxLength(254)]
     public string Correo { get; set; } = string.Empty;
 }

@@ -1,4 +1,5 @@
 using System.Text;
+using Dumbo.Api.Data;
 using Dumbo.Api.Interfaces;
 using Dumbo.Api.Repositories;
 using Dumbo.Api.Services;
@@ -12,12 +13,11 @@ using MySqlConnector;
 var builder = WebApplication.CreateBuilder(args);
 
 var conexionMySql = builder.Configuration.GetConnectionString("MySql");
-if (!string.IsNullOrWhiteSpace(conexionMySql))
-{
-    builder.Services.AddSingleton(_ => new MySqlDataSourceBuilder(conexionMySql).Build());
-}
+if (string.IsNullOrWhiteSpace(conexionMySql))
+    throw new InvalidOperationException("Configura ConnectionStrings:MySql para iniciar la API.");
 
-// Repositorios (Singleton: los datos de prueba viven mientras la API esté corriendo)
+var cadena = new MySqlConnectionStringBuilder(conexionMySql) { UseAffectedRows = false };
+builder.Services.AddSingleton(_ => new MySqlDataSourceBuilder(cadena.ConnectionString).Build());
 builder.Services.AddSingleton<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddSingleton<IProductoRepository, ProductoRepository>();
 
@@ -82,12 +82,7 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-if (!string.IsNullOrWhiteSpace(conexionMySql))
-{
-    var origen = app.Services.GetRequiredService<MySqlDataSource>();
-    await using var conexion = await origen.OpenConnectionAsync();
-    app.Logger.LogInformation("Conexión con MySQL verificada.");
-}
+Migraciones.Aplicar(app.Services.GetRequiredService<MySqlDataSource>(), app.Environment.IsDevelopment());
 
 if (app.Environment.IsDevelopment())
 {

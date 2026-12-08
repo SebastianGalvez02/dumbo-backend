@@ -6,7 +6,8 @@ public interface IUsuarioRepository
 {
     Usuario? ObtenerPorCorreo(string correo);
     Usuario? ObtenerPorId(int id);
-    void Actualizar(Usuario usuario);
+    bool GuardarRecuperacion(Usuario usuario, string tokenHash, DateTime expira);
+    bool CambiarContrasena(Usuario usuario, string nuevaHash, string? tokenHash = null);
     List<Usuario> ListarTrabajadores();
     bool CrearTrabajador(Usuario usuario);
     ResultadoGestion EditarTrabajador(int id, string nombres, string apellidos, string telefono, string correo);
