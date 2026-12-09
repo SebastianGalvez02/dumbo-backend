@@ -2,6 +2,7 @@ namespace Dumbo.Api.DTOs.Productos;
 
 public class ProductoResponseDto
 {
+    public int Id { get; init; }
     public string Codigo { get; init; } = string.Empty;
     public string Nombre { get; init; } = string.Empty;
     public string Categoria { get; init; } = string.Empty;

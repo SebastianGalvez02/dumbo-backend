@@ -5,6 +5,7 @@ namespace Dumbo.Api.DTOs.Productos;
 public class CrearProductoDto
 {
     [Required(ErrorMessage = "El código es obligatorio")]
+    [MaxLength(255)]
     public string Codigo { get; init; } = string.Empty;
     [Required(ErrorMessage = "El nombre es obligatorio")]
     public string Nombre { get; init; } = string.Empty;

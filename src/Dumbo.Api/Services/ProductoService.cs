@@ -32,16 +32,21 @@ public class ProductoService : IProductoService
             return null;
         }
 
-        return new ProductoResponseDto
-        {
-            Codigo = producto.Codigo,
-            Nombre = producto.Nombre,
-            Categoria = producto.Categoria,
-            Descripcion = producto.Descripcion,
-            Marca = producto.Marca,
-            Imagen = producto.Imagen,
-            Precio = producto.Precio,
-            Stock = producto.Stock
-        };
+        return ComoRespuesta(producto);
     }
+
+    public List<ProductoResponseDto> Listar() => _productos.Listar().Select(ComoRespuesta).ToList();
+
+    private static ProductoResponseDto ComoRespuesta(Producto producto) => new()
+    {
+        Id = producto.Id,
+        Codigo = producto.Codigo,
+        Nombre = producto.Nombre,
+        Categoria = producto.Categoria,
+        Descripcion = producto.Descripcion,
+        Marca = producto.Marca,
+        Imagen = producto.Imagen,
+        Precio = producto.Precio,
+        Stock = producto.Stock
+    };
 }

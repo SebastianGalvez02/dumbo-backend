@@ -1,0 +1,22 @@
+name: dumbo-replica
+services:
+  replica:
+    image: mysql:8.4
+    restart: unless-stopped
+    command:
+      - --server-id=2
+      - --log-bin=mysql-bin
+      - --relay-log=replica-relay
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --read-only=ON
+      - --replicate-do-db=dumbo
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_REPLICA_ROOT_PASSWORD:?Configura el secreto local de la réplica}"
+    ports:
+      - "${MYSQL_REPLICA_BIND_ADDRESS:-127.0.0.1}:3306:3306"
+    volumes:
+      - replica_data:/var/lib/mysql
+      - "${MYSQL_REPLICA_CA_FILE:?Configura la ruta a la CA del principal}:/etc/mysql/source-ca.pem:ro"
+volumes:
+  replica_data:
