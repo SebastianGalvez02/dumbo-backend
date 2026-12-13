@@ -34,6 +34,33 @@ public class ProductoRepository(MySqlDataSource origen) : IProductoRepository
         }
     }
 
+    public Producto? ObtenerPorCodigo(string codigo)
+    {
+        using var conexion = origen.OpenConnection();
+        using var comando = conexion.CreateCommand();
+        comando.CommandText = """
+            SELECT id, codigo, nombre, categoria, descripcion, marca, imagen, precio, stock
+            FROM productos WHERE codigo = @codigo
+            """;
+        comando.Parameters.AddWithValue("@codigo", codigo.Trim());
+        using var lector = comando.ExecuteReader();
+        if (!lector.Read())
+            return null;
+
+        return new Producto
+        {
+            Id = lector.GetInt32("id"),
+            Codigo = lector.GetString("codigo"),
+            Nombre = lector.GetString("nombre"),
+            Categoria = lector.GetString("categoria"),
+            Descripcion = lector.IsDBNull(4) ? null : lector.GetString(4),
+            Marca = lector.IsDBNull(5) ? null : lector.GetString(5),
+            Imagen = lector.IsDBNull(6) ? null : lector.GetString(6),
+            Precio = lector.GetDecimal("precio"),
+            Stock = lector.GetInt32("stock")
+        };
+    }
+
     public List<Producto> Listar()
     {
         using var conexion = origen.OpenConnection();

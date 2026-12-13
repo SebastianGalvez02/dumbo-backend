@@ -20,6 +20,8 @@ var cadena = new MySqlConnectionStringBuilder(conexionMySql) { UseAffectedRows =
 builder.Services.AddSingleton(_ => new MySqlDataSourceBuilder(cadena.ConnectionString).Build());
 builder.Services.AddSingleton<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddSingleton<IProductoRepository, ProductoRepository>();
+builder.Services.AddSingleton<ICarritoRepository, CarritoRepository>();
+builder.Services.AddScoped<ICarritoService, CarritoService>();
 
 // Servicios
 builder.Services.AddScoped<IAuthService, AuthService>();
