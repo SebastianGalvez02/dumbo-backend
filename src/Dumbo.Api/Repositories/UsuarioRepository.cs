@@ -1,114 +1,142 @@
-using Dumbo.Api.Data;
 using Dumbo.Api.Interfaces;
 using Dumbo.Api.Models;
+using MySqlConnector;
 
 namespace Dumbo.Api.Repositories;
 
-public class UsuarioRepository : IUsuarioRepository
+public class UsuarioRepository(MySqlDataSource origen) : IUsuarioRepository
 {
-    private readonly List<Usuario> _usuarios = DatosPrueba.ObtenerUsuarios();
-    private readonly object _candado = new();
+    private const string Columnas = """
+        id, nombres, apellidos, telefono, correo, contrasena_hash, rol, habilitado,
+        debe_cambiar_contrasena, fecha_creacion, token_recuperacion_hash, token_recuperacion_expira
+        """;
 
-    public Usuario? ObtenerPorCorreo(string correo)
+    public Usuario? ObtenerPorCorreo(string correo) => Buscar("correo = @valor", correo.Trim()).SingleOrDefault();
+    public Usuario? ObtenerPorId(int id) => Buscar("id = @valor", id).SingleOrDefault();
+    public List<Usuario> ListarTrabajadores() => Buscar("rol = @valor", nameof(Rol.Trabajador));
+    public List<Usuario> ListarClientes() => Buscar("rol = @valor", nameof(Rol.Cliente));
+
+    private List<Usuario> Buscar(string condicion, object valor)
     {
-        lock (_candado)
+        using var conexion = origen.OpenConnection();
+        using var comando = conexion.CreateCommand();
+        comando.CommandText = $"SELECT {Columnas} FROM usuarios WHERE {condicion} ORDER BY id";
+        comando.Parameters.AddWithValue("@valor", valor);
+        using var lector = comando.ExecuteReader();
+        var usuarios = new List<Usuario>();
+        while (lector.Read())
         {
-            return BuscarPorCorreo(correo);
-        }
-    }
-
-    private Usuario? BuscarPorCorreo(string correo)
-    {
-        return _usuarios.FirstOrDefault(u =>
-            u.Correo.Equals(correo.Trim(), StringComparison.OrdinalIgnoreCase));
-    }
-
-    public Usuario? ObtenerPorId(int id)
-    {
-        lock (_candado)
-        {
-            return _usuarios.FirstOrDefault(u => u.Id == id);
-        }
-    }
-
-    public void Actualizar(Usuario usuario)
-    {
-        lock (_candado)
-        {
-            var indice = _usuarios.FindIndex(u => u.Id == usuario.Id);
-            if (indice >= 0)
+            usuarios.Add(new Usuario
             {
-                _usuarios[indice] = usuario;
-            }
+                Id = lector.GetInt32("id"),
+                Nombres = lector.GetString("nombres"),
+                Apellidos = lector.GetString("apellidos"),
+                Telefono = lector.GetString("telefono"),
+                Correo = lector.GetString("correo"),
+                ContrasenaHash = lector.GetString("contrasena_hash"),
+                Rol = Enum.Parse<Rol>(lector.GetString("rol")),
+                Habilitado = lector.GetBoolean("habilitado"),
+                DebeCambiarContrasena = lector.GetBoolean("debe_cambiar_contrasena"),
+                FechaCreacion = lector.GetDateTime("fecha_creacion"),
+                TokenRecuperacionHash = lector.IsDBNull(10) ? null : lector.GetString(10),
+                TokenRecuperacionExpira = lector.IsDBNull(11) ? null : lector.GetDateTime(11)
+            });
         }
+        return usuarios;
     }
 
-    public List<Usuario> ListarTrabajadores()
-    {
-        lock (_candado)
-        {
-            return _usuarios.Where(u => u.Rol == Rol.Trabajador).ToList();
-        }
-    }
+    public bool CrearTrabajador(Usuario usuario) => Crear(usuario, Rol.Trabajador);
+    public bool CrearCliente(Usuario usuario) => Crear(usuario, Rol.Cliente);
 
-    public bool CrearTrabajador(Usuario usuario)
+    private bool Crear(Usuario usuario, Rol rol)
     {
-        lock (_candado)
+        usuario.Rol = rol;
+        using var conexion = origen.OpenConnection();
+        try
         {
-            if (BuscarPorCorreo(usuario.Correo) is not null)
-            {
-                return false;
-            }
-
-            usuario.Id = _usuarios.Select(u => u.Id).DefaultIfEmpty().Max() + 1;
-            usuario.Correo = usuario.Correo.Trim();
-            usuario.Rol = Rol.Trabajador;
-            _usuarios.Add(usuario);
+            Insertar(conexion, usuario);
             return true;
         }
+        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+        {
+            return false;
+        }
+    }
+
+    internal static void Insertar(MySqlConnection conexion, Usuario usuario, MySqlTransaction? transaccion = null)
+    {
+        using var comando = conexion.CreateCommand();
+        comando.Transaction = transaccion;
+        comando.CommandText = """
+            INSERT INTO usuarios (nombres, apellidos, telefono, correo, contrasena_hash, rol,
+                                  habilitado, debe_cambiar_contrasena, fecha_creacion)
+            VALUES (@nombres, @apellidos, @telefono, @correo, @hash, @rol, @habilitado, @cambio, @fecha)
+            """;
+        comando.Parameters.AddWithValue("@nombres", usuario.Nombres);
+        comando.Parameters.AddWithValue("@apellidos", usuario.Apellidos);
+        comando.Parameters.AddWithValue("@telefono", usuario.Telefono);
+        comando.Parameters.AddWithValue("@correo", usuario.Correo.Trim());
+        comando.Parameters.AddWithValue("@hash", usuario.ContrasenaHash);
+        comando.Parameters.AddWithValue("@rol", usuario.Rol.ToString());
+        comando.Parameters.AddWithValue("@habilitado", usuario.Habilitado);
+        comando.Parameters.AddWithValue("@cambio", usuario.DebeCambiarContrasena);
+        comando.Parameters.AddWithValue("@fecha", usuario.FechaCreacion);
+        comando.ExecuteNonQuery();
+        usuario.Id = checked((int)comando.LastInsertedId);
     }
 
     public ResultadoGestion EditarTrabajador(int id, string nombres, string apellidos, string telefono, string correo)
     {
-        lock (_candado)
+        try
         {
-            var trabajador = BuscarTrabajador(id);
-            if (trabajador is null)
-            {
-                return ResultadoGestion.NoEncontrado;
-            }
-
-            var titular = BuscarPorCorreo(correo);
-            if (titular is not null && titular.Id != id)
-            {
-                return ResultadoGestion.CorreoDuplicado;
-            }
-
-            trabajador.Nombres = nombres;
-            trabajador.Apellidos = apellidos;
-            trabajador.Telefono = telefono;
-            trabajador.Correo = correo.Trim();
-            return ResultadoGestion.Exitoso;
+            var filas = Ejecutar("""
+                UPDATE usuarios SET nombres = @nombres, apellidos = @apellidos, telefono = @telefono,
+                    token_recuperacion_hash = IF(correo = @correo, token_recuperacion_hash, NULL),
+                    token_recuperacion_expira = IF(correo = @correo, token_recuperacion_expira, NULL),
+                    correo = @correo WHERE id = @id AND rol = 'Trabajador'
+                """, ("@id", id), ("@nombres", nombres), ("@apellidos", apellidos),
+                ("@telefono", telefono), ("@correo", correo.Trim()));
+            return filas == 1 ? ResultadoGestion.Exitoso : ResultadoGestion.NoEncontrado;
+        }
+        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+        {
+            return ResultadoGestion.CorreoDuplicado;
         }
     }
 
     public ResultadoGestion CambiarEstadoTrabajador(int id, bool habilitado)
     {
-        lock (_candado)
-        {
-            var trabajador = BuscarTrabajador(id);
-            if (trabajador is null)
-            {
-                return ResultadoGestion.NoEncontrado;
-            }
-
-            trabajador.Habilitado = habilitado;
-            return ResultadoGestion.Exitoso;
-        }
+        var filas = Ejecutar("""
+            UPDATE usuarios SET habilitado = @habilitado,
+                token_recuperacion_hash = IF(@habilitado, token_recuperacion_hash, NULL),
+                token_recuperacion_expira = IF(@habilitado, token_recuperacion_expira, NULL)
+            WHERE id = @id AND rol = 'Trabajador'
+            """, ("@habilitado", habilitado), ("@id", id));
+        return filas == 1 ? ResultadoGestion.Exitoso : ResultadoGestion.NoEncontrado;
     }
 
-    private Usuario? BuscarTrabajador(int id)
+    public bool GuardarRecuperacion(Usuario usuario, string tokenHash, DateTime expira) =>
+        Ejecutar("""
+            UPDATE usuarios SET token_recuperacion_hash = @token, token_recuperacion_expira = @expira
+            WHERE id = @id AND correo = @correo AND habilitado AND contrasena_hash = @actual
+            """, ("@id", usuario.Id), ("@correo", usuario.Correo), ("@actual", usuario.ContrasenaHash),
+            ("@token", tokenHash), ("@expira", expira)) == 1;
+
+    public bool CambiarContrasena(Usuario usuario, string nuevaHash, string? tokenHash = null) =>
+        Ejecutar("""
+            UPDATE usuarios SET contrasena_hash = @nueva, debe_cambiar_contrasena = FALSE,
+                token_recuperacion_hash = NULL, token_recuperacion_expira = NULL
+            WHERE id = @id AND habilitado AND contrasena_hash = @actual
+              AND (@token IS NULL OR (token_recuperacion_hash = @token AND token_recuperacion_expira > UTC_TIMESTAMP(6)))
+            """, ("@id", usuario.Id), ("@actual", usuario.ContrasenaHash), ("@nueva", nuevaHash), ("@token", tokenHash)) == 1;
+
+    private int Ejecutar(string sql, params (string Nombre, object? Valor)[] parametros)
     {
-        return _usuarios.FirstOrDefault(u => u.Id == id && u.Rol == Rol.Trabajador);
+        using var conexion = origen.OpenConnection();
+        using var comando = conexion.CreateCommand();
+        comando.CommandText = sql;
+        foreach (var (nombre, valor) in parametros)
+            comando.Parameters.AddWithValue(nombre, valor);
+        return comando.ExecuteNonQuery();
     }
 }

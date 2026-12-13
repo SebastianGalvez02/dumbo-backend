@@ -21,8 +21,18 @@ Backend monolítico organizado en capas, con frontend Next.js separado.
 - Data: acceso a datos.
 - Integrations: correo y pasarela de pago.
 
-Actualmente se encuentra implementada la estructura inicial de la API.
-La conexión a MySQL y los módulos de negocio están pendientes.
+La API incluye autenticación, usuarios, productos y correo SMTP. Si se configura
+`ConnectionStrings:MySql`, verifica la conexión a MySQL al arrancar. Los
+repositorios de usuarios y productos todavía almacenan sus datos en memoria.
+
+## Desplegar backend y MySQL en Ubuntu
+
+El repositorio incluye `Dockerfile`, `compose.vm.yaml` y `.env.example` para
+publicar la API .NET 10 en Docker Hub y descargarla junto con MySQL 8.4 y
+Mailpit dentro de una VM Ubuntu. Consulta [la guía de publicación y despliegue
+manual](DEPLOYMENT.md) para construir y subir la imagen desde tu PC,
+configurar los secretos y arrancar los contenedores. La VM solo necesita
+Docker y los archivos de configuración del despliegue.
 
 ## Requisitos
 

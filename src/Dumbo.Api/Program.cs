@@ -1,4 +1,5 @@
 using System.Text;
+using Dumbo.Api.Data;
 using Dumbo.Api.Interfaces;
 using Dumbo.Api.Repositories;
 using Dumbo.Api.Services;
@@ -7,10 +8,16 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Dumbo.Api.Integrations.Email;
+using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Repositorios (Singleton: los datos de prueba viven mientras la API esté corriendo)
+var conexionMySql = builder.Configuration.GetConnectionString("MySql");
+if (string.IsNullOrWhiteSpace(conexionMySql))
+    throw new InvalidOperationException("Configura ConnectionStrings:MySql para iniciar la API.");
+
+var cadena = new MySqlConnectionStringBuilder(conexionMySql) { UseAffectedRows = false };
+builder.Services.AddSingleton(_ => new MySqlDataSourceBuilder(cadena.ConnectionString).Build());
 builder.Services.AddSingleton<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddSingleton<IProductoRepository, ProductoRepository>();
 builder.Services.AddSingleton<ICarritoRepository, CarritoRepository>();
@@ -19,6 +26,7 @@ builder.Services.AddScoped<ICarritoService, CarritoService>();
 // Servicios
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITrabajadorService, TrabajadorService>();
+builder.Services.AddScoped<IRegistroService, RegistroService>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<ImportacionProductosService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
@@ -75,6 +83,8 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+Migraciones.Aplicar(app.Services.GetRequiredService<MySqlDataSource>(), app.Environment.IsDevelopment());
 
 if (app.Environment.IsDevelopment())
 {

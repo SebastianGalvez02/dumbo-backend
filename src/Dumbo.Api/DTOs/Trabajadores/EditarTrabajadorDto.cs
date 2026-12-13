@@ -11,9 +11,11 @@ public class EditarTrabajadorDto
     public string Apellidos { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El teléfono es obligatorio")]
+    [MaxLength(32)]
     public string Telefono { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El correo es obligatorio")]
     [EmailAddress(ErrorMessage = "El correo no tiene un formato válido")]
+    [MaxLength(254)]
     public string Correo { get; set; } = string.Empty;
 }

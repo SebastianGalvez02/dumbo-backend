@@ -1,5 +1,4 @@
-using System.Globalization;
-using System.Text;
+using Dumbo.Api.Helpers;
 using Dumbo.Api.DTOs.Trabajadores;
 using Dumbo.Api.Interfaces;
 using Dumbo.Api.Models;
@@ -35,7 +34,7 @@ public class TrabajadorService : ITrabajadorService
             DebeCambiarContrasena = true
         };
 
-        var inicial = PrimeraPalabra(usuario.Nombres) + PrimeraPalabra(usuario.Apellidos);
+        var inicial = GeneradorContrasena.Inicial(usuario.Nombres, usuario.Apellidos);
         usuario.ContrasenaHash = _hasher.HashPassword(usuario, inicial);
         return _usuarios.CrearTrabajador(usuario) ? ComoRespuesta(usuario) : null;
     }
@@ -49,14 +48,6 @@ public class TrabajadorService : ITrabajadorService
     public ResultadoGestion CambiarEstado(int id, bool habilitado)
     {
         return _usuarios.CambiarEstadoTrabajador(id, habilitado);
-    }
-
-    private static string PrimeraPalabra(string texto)
-    {
-        var palabra = texto.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)[0];
-        var letras = palabra.Normalize(NormalizationForm.FormD)
-            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark);
-        return string.Concat(letras).Normalize(NormalizationForm.FormC);
     }
 
     private static TrabajadorResponseDto ComoRespuesta(Usuario usuario)

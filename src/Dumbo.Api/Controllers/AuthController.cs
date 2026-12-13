@@ -5,6 +5,7 @@ using Dumbo.Api.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Dumbo.Api.DTOs.Clientes;
 
 namespace Dumbo.Api.Controllers;
 
@@ -13,10 +14,12 @@ namespace Dumbo.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly IRegistroService _registroService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, IRegistroService registroService)
     {
         _authService = authService;
+        _registroService = registroService;
     }
 
     [HttpPost("login")]
@@ -88,5 +91,21 @@ public class AuthController : ControllerBase
                 BadRequest(new { mensaje = ValidadorContrasena.MensajeError }),
             _ => BadRequest(new { mensaje = "El enlace de recuperación no es válido o ha expirado" })
         };
+    }
+
+    [HttpPost("registro")]
+    public IActionResult Registro([FromBody] RegistrarClienteDto request)
+    {
+        var cliente = _registroService.RegistrarCliente(request);
+
+        if (cliente is null)
+        {
+            return Conflict(new { mensaje = "El correo electrónico ya está registrado" });
+        }
+
+        return StatusCode(StatusCodes.Status201Created, new
+        {
+            mensaje = "Registro exitoso. Revisa tu correo para obtener tu contraseña inicial"
+        });
     }
 }

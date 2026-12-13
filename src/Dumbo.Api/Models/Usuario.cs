@@ -26,7 +26,7 @@ public class Usuario
     public bool DebeCambiarContrasena { get; set; }
 
     public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;
-    public string? TokenRecuperacion { get; set; }
+    public string? TokenRecuperacionHash { get; set; }
 
     public DateTime? TokenRecuperacionExpira { get; set; }
 }

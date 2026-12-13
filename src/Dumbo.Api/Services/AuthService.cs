@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Dumbo.Api.DTOs.Auth;
 using Dumbo.Api.Helpers;
 using Dumbo.Api.Integrations.Email;
@@ -80,8 +81,9 @@ public class AuthService : IAuthService
             return CambioContrasenaResultado.NoCumpleEstandares;
         }
 
-        GuardarNuevaContrasena(usuario, request.ContrasenaNueva);
-        return CambioContrasenaResultado.Exitoso;
+        return _usuarioRepository.CambiarContrasena(usuario, _hasher.HashPassword(usuario, request.ContrasenaNueva))
+            ? CambioContrasenaResultado.Exitoso
+            : CambioContrasenaResultado.ContrasenaActualIncorrecta;
     }
 
     public void SolicitarRecuperacion(RecuperarContrasenaDto request)
@@ -94,12 +96,12 @@ public class AuthService : IAuthService
             return;
         }
 
-        usuario.TokenRecuperacion = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        usuario.TokenRecuperacionExpira = DateTime.UtcNow.AddMinutes(MinutosValidezRecuperacion);
-        _usuarioRepository.Actualizar(usuario);
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var expira = DateTime.UtcNow.AddMinutes(MinutosValidezRecuperacion);
+        if (!_usuarioRepository.GuardarRecuperacion(usuario, HashToken(token), expira)) return;
 
         var enlace = $"{_config["Frontend:Url"]}/restablecer-contrasena" +
-                     $"?correo={Uri.EscapeDataString(usuario.Correo)}&token={usuario.TokenRecuperacion}";
+                     $"?correo={Uri.EscapeDataString(usuario.Correo)}&token={token}";
 
         _emailService.Enviar(
             usuario.Correo,
@@ -114,10 +116,10 @@ public class AuthService : IAuthService
     {
         var usuario = _usuarioRepository.ObtenerPorCorreo(request.Correo);
 
-        if (usuario is null ||
-            usuario.TokenRecuperacion is null ||
-            usuario.TokenRecuperacion != request.Token ||
-            usuario.TokenRecuperacionExpira < DateTime.UtcNow)
+        var tokenHash = HashToken(request.Token);
+        if (usuario is null || !usuario.Habilitado ||
+            usuario.TokenRecuperacionHash != tokenHash ||
+            usuario.TokenRecuperacionExpira <= DateTime.UtcNow)
         {
             return RestablecimientoResultado.TokenInvalido;
         }
@@ -127,8 +129,9 @@ public class AuthService : IAuthService
             return RestablecimientoResultado.NoCumpleEstandares;
         }
 
-        GuardarNuevaContrasena(usuario, request.ContrasenaNueva);
-        return RestablecimientoResultado.Exitoso;
+        return _usuarioRepository.CambiarContrasena(usuario, _hasher.HashPassword(usuario, request.ContrasenaNueva), tokenHash)
+            ? RestablecimientoResultado.Exitoso
+            : RestablecimientoResultado.TokenInvalido;
     }
 
     private bool ContrasenaCorrecta(Usuario usuario, string contrasena)
@@ -137,12 +140,5 @@ public class AuthService : IAuthService
                != PasswordVerificationResult.Failed;
     }
 
-    private void GuardarNuevaContrasena(Usuario usuario, string contrasenaNueva)
-    {
-        usuario.ContrasenaHash = _hasher.HashPassword(usuario, contrasenaNueva);
-        usuario.DebeCambiarContrasena = false;
-        usuario.TokenRecuperacion = null;
-        usuario.TokenRecuperacionExpira = null;
-        _usuarioRepository.Actualizar(usuario);
-    }
+    private static string HashToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }
