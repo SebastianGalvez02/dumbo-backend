@@ -20,6 +20,10 @@ public class ProductosController : ControllerBase
         _productos = productos;
     }
 
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult Listar() => Ok(_productos.Listar());
+
     [HttpPost]
     public IActionResult Crear([FromBody] CrearProductoDto request)
     {

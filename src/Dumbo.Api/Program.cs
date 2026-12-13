@@ -13,6 +13,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Repositorios (Singleton: los datos de prueba viven mientras la API esté corriendo)
 builder.Services.AddSingleton<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddSingleton<IProductoRepository, ProductoRepository>();
+builder.Services.AddSingleton<ICarritoRepository, CarritoRepository>();
+builder.Services.AddScoped<ICarritoService, CarritoService>();
 
 // Servicios
 builder.Services.AddScoped<IAuthService, AuthService>();
