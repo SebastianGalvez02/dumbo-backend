@@ -39,8 +39,6 @@ public class CarritoService(ICarritoRepository carritos, IProductoRepository pro
         if (producto is null || producto.Stock <= 0)
             return ResultadoAgregarCarrito.ProductoNoDisponible;
 
-        return carritos.Agregar(clienteId, producto.Codigo, request.Cantidad.Value, producto.Stock)
-            ? ResultadoAgregarCarrito.Exitoso
-            : ResultadoAgregarCarrito.StockInsuficiente;
+        return carritos.Agregar(clienteId, producto.Id, request.Cantidad.Value);
     }
 }
