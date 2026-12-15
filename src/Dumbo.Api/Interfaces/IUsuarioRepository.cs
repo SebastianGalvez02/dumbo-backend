@@ -14,6 +14,8 @@ public interface IUsuarioRepository
     ResultadoGestion CambiarEstadoTrabajador(int id, bool habilitado);
     bool CrearCliente(Usuario usuario);
     List<Usuario> ListarClientes();
+    ResultadoGestion EditarCliente(int id, string nombres, string apellidos, string telefono, string correo);
+    ResultadoGestion CambiarEstadoCliente(int id, bool habilitado);
 }
 
 public enum ResultadoGestion
