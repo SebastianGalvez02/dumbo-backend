@@ -1,39 +1,55 @@
 using Dumbo.Api.Interfaces;
+using MySqlConnector;
 
 namespace Dumbo.Api.Repositories;
 
-public class CarritoRepository : ICarritoRepository
+public class CarritoRepository(MySqlDataSource origen) : ICarritoRepository
 {
-    private readonly Dictionary<int, Dictionary<string, int>> _carritos = new();
-    private readonly object _candado = new();
-
     public Dictionary<string, int> Obtener(int clienteId)
     {
-        lock (_candado)
+        using var conexion = origen.OpenConnection();
+        using var comando = conexion.CreateCommand();
+        comando.CommandText = """
+            SELECT p.codigo, i.cantidad
+            FROM carritos c
+            JOIN items_carrito i ON i.carrito_id = c.id
+            JOIN productos p ON p.id = i.producto_id
+            WHERE c.usuario_id = @cliente
+            ORDER BY p.nombre
+            """;
+        comando.Parameters.AddWithValue("@cliente", clienteId);
+
+        var carrito = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        using var lector = comando.ExecuteReader();
+        while (lector.Read())
         {
-            return _carritos.TryGetValue(clienteId, out var carrito)
-                ? new Dictionary<string, int>(carrito, StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            carrito[lector.GetString("codigo")] = lector.GetInt32("cantidad");
         }
+        return carrito;
     }
 
-    public bool Agregar(int clienteId, string codigo, int cantidad, int stock)
+    public ResultadoAgregarCarrito Agregar(int clienteId, int productoId, int cantidad)
     {
-        lock (_candado)
+        using var conexion = origen.OpenConnection();
+        using var comando = conexion.CreateCommand();
+        comando.CommandText = "CALL agregar_al_carrito(@cliente, @producto, @unidades)";
+        comando.Parameters.AddWithValue("@cliente", clienteId);
+        comando.Parameters.AddWithValue("@producto", productoId);
+        comando.Parameters.AddWithValue("@unidades", cantidad);
+
+        try
         {
-            _carritos.TryGetValue(clienteId, out var carrito);
-            var actual = carrito?.GetValueOrDefault(codigo) ?? 0;
-            if (cantidad <= 0 || (long)actual + cantidad > stock)
-                return false;
-
-            if (carrito is null)
-            {
-                carrito = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                _carritos.Add(clienteId, carrito);
-            }
-
-            carrito[codigo] = actual + cantidad;
-            return true;
+            comando.ExecuteNonQuery();
+            return ResultadoAgregarCarrito.Exitoso;
+        }
+        catch (MySqlException ex) when (ex.SqlState == "45000")
+        {
+            // El procedimiento informa sus validaciones con SIGNAL SQLSTATE '45000'
+            if (ex.Message.Contains("supera el stock"))
+                return ResultadoAgregarCarrito.StockInsuficiente;
+            if (ex.Message.Contains("Producto no disponible"))
+                return ResultadoAgregarCarrito.ProductoNoDisponible;
+            return ResultadoAgregarCarrito.CantidadInvalida;
         }
     }
 }
