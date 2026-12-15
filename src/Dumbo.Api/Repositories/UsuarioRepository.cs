@@ -130,6 +130,36 @@ public class UsuarioRepository(MySqlDataSource origen) : IUsuarioRepository
               AND (@token IS NULL OR (token_recuperacion_hash = @token AND token_recuperacion_expira > UTC_TIMESTAMP(6)))
             """, ("@id", usuario.Id), ("@actual", usuario.ContrasenaHash), ("@nueva", nuevaHash), ("@token", tokenHash)) == 1;
 
+    public ResultadoGestion EditarCliente(int id, string nombres, string apellidos, string telefono, string correo)
+    {
+        try
+        {
+            var filas = Ejecutar("""
+                UPDATE usuarios SET nombres = @nombres, apellidos = @apellidos, telefono = @telefono,
+                    token_recuperacion_hash = IF(correo = @correo, token_recuperacion_hash, NULL),
+                    token_recuperacion_expira = IF(correo = @correo, token_recuperacion_expira, NULL),
+                    correo = @correo WHERE id = @id AND rol = 'Cliente'
+                """, ("@id", id), ("@nombres", nombres), ("@apellidos", apellidos),
+                ("@telefono", telefono), ("@correo", correo.Trim()));
+            return filas == 1 ? ResultadoGestion.Exitoso : ResultadoGestion.NoEncontrado;
+        }
+        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+        {
+            return ResultadoGestion.CorreoDuplicado;
+        }
+    }
+
+    public ResultadoGestion CambiarEstadoCliente(int id, bool habilitado)
+    {
+        var filas = Ejecutar("""
+            UPDATE usuarios SET habilitado = @habilitado,
+                token_recuperacion_hash = IF(@habilitado, token_recuperacion_hash, NULL),
+                token_recuperacion_expira = IF(@habilitado, token_recuperacion_expira, NULL)
+            WHERE id = @id AND rol = 'Cliente'
+            """, ("@habilitado", habilitado), ("@id", id));
+        return filas == 1 ? ResultadoGestion.Exitoso : ResultadoGestion.NoEncontrado;
+    }
+
     private int Ejecutar(string sql, params (string Nombre, object? Valor)[] parametros)
     {
         using var conexion = origen.OpenConnection();
