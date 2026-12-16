@@ -52,4 +52,35 @@ public class CarritoRepository(MySqlDataSource origen) : ICarritoRepository
             return ResultadoAgregarCarrito.CantidadInvalida;
         }
     }
+
+    public bool Eliminar(int clienteId, string codigo, int? cantidad)
+    {
+        using var conexion = origen.OpenConnection();
+        using var comando = conexion.CreateCommand();
+        comando.Parameters.AddWithValue("@cliente", clienteId);
+        comando.Parameters.AddWithValue("@codigo", codigo);
+        comando.Parameters.AddWithValue("@unidades", cantidad);
+
+        // Si quedan unidades en el carrito, solo se descuentan
+        comando.CommandText = """
+            UPDATE items_carrito i
+            JOIN carritos c ON c.id = i.carrito_id
+            JOIN productos p ON p.id = i.producto_id
+            SET i.cantidad = i.cantidad - @unidades
+            WHERE c.usuario_id = @cliente AND p.codigo = @codigo AND i.cantidad > @unidades
+            """;
+        if (comando.ExecuteNonQuery() > 0)
+            return true;
+
+        // Sin cantidad, o si se quitan todas las unidades, se elimina el producto
+        comando.CommandText = """
+            DELETE i
+            FROM items_carrito i
+            JOIN carritos c ON c.id = i.carrito_id
+            JOIN productos p ON p.id = i.producto_id
+            WHERE c.usuario_id = @cliente AND p.codigo = @codigo
+              AND (@unidades IS NULL OR i.cantidad <= @unidades)
+            """;
+        return comando.ExecuteNonQuery() > 0;
+    }
 }
