@@ -6,6 +6,7 @@ public interface ICarritoService
 {
     List<ItemCarritoResponseDto> Obtener(int clienteId);
     ResultadoAgregarCarrito Agregar(int clienteId, AgregarProductoCarritoDto request);
+    bool Eliminar(int clienteId, string codigo, int? cantidad);
 }
 
 public enum ResultadoAgregarCarrito

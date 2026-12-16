@@ -41,4 +41,6 @@ public class CarritoService(ICarritoRepository carritos, IProductoRepository pro
 
         return carritos.Agregar(clienteId, producto.Id, request.Cantidad.Value);
     }
+    public bool Eliminar(int clienteId, string codigo, int? cantidad) =>
+        carritos.Eliminar(clienteId, codigo.Trim(), cantidad);
 }

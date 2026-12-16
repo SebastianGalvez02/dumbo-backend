@@ -57,7 +57,9 @@ public class RegistroService : IRegistroService
             $"Correo: {cliente.Correo}\n" +
             $"Contraseña inicial: {contrasenaInicial}\n\n" +
             $"Inicia sesión en {_config["Frontend:Url"]}/login. " +
-            "Por seguridad, deberás cambiar tu contraseña la primera vez que ingreses.");
+            "Por seguridad, deberás cambiar tu contraseña la primera vez que ingreses.",
+            PlantillasCorreo.Bienvenida(cliente.Nombres, cliente.Correo, contrasenaInicial,
+                $"{_config["Frontend:Url"]}/login"));
     }
 
     public List<ClienteResponseDto> ListarClientes()
