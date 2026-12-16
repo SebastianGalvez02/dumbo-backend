@@ -109,7 +109,8 @@ public class AuthService : IAuthService
             $"Hola {usuario.Nombres},\n\n" +
             $"Para restablecer tu contraseña ingresa al siguiente enlace:\n{enlace}\n\n" +
             $"El enlace expira en {MinutosValidezRecuperacion} minutos. " +
-            "Si no solicitaste este cambio, ignora este correo.");
+            "Si no solicitaste este cambio, ignora este correo.",
+            PlantillasCorreo.Recuperacion(usuario.Nombres, enlace, MinutosValidezRecuperacion));
     }
 
     public RestablecimientoResultado RestablecerContrasena(RestablecerContrasenaDto request)

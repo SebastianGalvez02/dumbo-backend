@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
+using System.Text;
+
 
 namespace Dumbo.Api.Integrations.Email;
 
@@ -18,7 +21,7 @@ public class EmailServiceSmtp : IEmailService
         _logger = logger;
     }
 
-    public void Enviar(string destinatario, string asunto, string cuerpo)
+    public void Enviar(string destinatario, string asunto, string texto, string html)
     {
         var smtp = _config.GetSection("Smtp");
 
@@ -26,10 +29,12 @@ public class EmailServiceSmtp : IEmailService
         {
             From = new MailAddress(smtp["Remitente"]!, smtp["RemitenteNombre"]),
             Subject = asunto,
-            Body = cuerpo,
+            Body = texto,
             IsBodyHtml = false
         };
         mensaje.To.Add(destinatario);
+        mensaje.AlternateViews.Add(
+            AlternateView.CreateAlternateViewFromString(html, Encoding.UTF8, MediaTypeNames.Text.Html));
 
         using var cliente = new SmtpClient(smtp["Host"], smtp.GetValue<int>("Port"))
         {
