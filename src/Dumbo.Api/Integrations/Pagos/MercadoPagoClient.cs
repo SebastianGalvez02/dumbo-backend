@@ -12,9 +12,9 @@ namespace Dumbo.Api.Integrations.Pagos;
 
 public sealed class MercadoPagoClient(HttpClient http, IOptions<MercadoPagoOptions> options)
 {
-    public bool Configurado =>
-        !string.IsNullOrWhiteSpace(options.Value.AccessTokenPrueba) &&
-        !string.IsNullOrWhiteSpace(options.Value.FirmaWebhook);
+    public bool CheckoutConfigurado => !string.IsNullOrWhiteSpace(options.Value.AccessTokenPrueba);
+
+    public bool WebhookConfigurado => CheckoutConfigurado && !string.IsNullOrWhiteSpace(options.Value.FirmaWebhook);
 
     internal static string CrearSolicitud(string referencia, string correo, PedidoDto pedido) =>
         JsonSerializer.Serialize(new

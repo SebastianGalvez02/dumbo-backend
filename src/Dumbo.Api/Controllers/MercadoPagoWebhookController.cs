@@ -13,13 +13,13 @@ namespace Dumbo.Api.Controllers;
 [AllowAnonymous]
 [Route("api/webhooks/mercadopago")]
 public sealed class MercadoPagoWebhookController(
-    PagoPedidoService pagos, IOptions<MercadoPagoOptions> options,
+    PagoPedidoService pagos, MercadoPagoClient mercadoPago, IOptions<MercadoPagoOptions> options,
     ILogger<MercadoPagoWebhookController> logger) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Recibir(CancellationToken ct)
     {
-        if (!pagos.Configurado)
+        if (!mercadoPago.WebhookConfigurado)
             return StatusCode(StatusCodes.Status503ServiceUnavailable);
 
         var ids = Request.Query["data.id"];

@@ -8,7 +8,7 @@ namespace Dumbo.Api.Services;
 
 public sealed class PagoPedidoService(PedidoRepository pedidos, MercadoPagoClient mercadoPago)
 {
-    public bool Configurado => mercadoPago.Configurado;
+    public bool CheckoutConfigurado => mercadoPago.CheckoutConfigurado;
 
     public async Task<PedidoDto> IniciarAsync(int clienteId, string correo, PedidoDto pedido, CancellationToken ct)
     {

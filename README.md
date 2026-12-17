@@ -78,7 +78,7 @@ docker ps              # ver si está corriendo
 
 ## Mercado Pago Checkout Pro con Orders en modo prueba
 
-En la aplicación `dumbo-api` del panel de Mercado Pago, selecciona **Prueba** y copia el Access Token de ese entorno. En **Configuración de webhooks**, registra la URL HTTPS pública de la API con la ruta `/api/webhooks/mercadopago` y selecciona **Order (Mercado Pago)**. Guarda la configuración para obtener la firma secreta.
+Para abrir Checkout Pro desde el carrito, basta con el Access Token de **Prueba** de la aplicación de Mercado Pago. Para confirmar el pago automáticamente en Dumbo, registra la URL HTTPS pública de la API con la ruta `/api/webhooks/mercadopago` en **Configuración de webhooks**, selecciona **Order (Mercado Pago)** y guarda para obtener la firma secreta.
 
 Configura ambos valores en el backend. En desarrollo puedes usar User Secrets desde la raíz del repositorio.
 
@@ -87,7 +87,7 @@ dotnet user-secrets set "MercadoPago:AccessTokenPrueba" "<access token de Prueba
 dotnet user-secrets set "MercadoPago:FirmaWebhook" "<firma secreta>" --project src/Dumbo.Api
 ```
 
-En la VM, define `MERCADO_PAGO_ACCESS_TOKEN_PRUEBA` y `MERCADO_PAGO_FIRMA_WEBHOOK` en el archivo `.env` usado por Compose. Mercado Pago emite credenciales de prueba con prefijo `APP_USR`. Copia el token desde la pestaña **Prueba**. La API solo entrega URLs y concilia IDs de órdenes del sandbox chileno.
+En la VM, define `MERCADO_PAGO_ACCESS_TOKEN_PRUEBA` en el archivo `.env` usado por Compose. Para habilitar el webhook, añade `MERCADO_PAGO_FIRMA_WEBHOOK` al mismo archivo. Mercado Pago emite credenciales de prueba con prefijo `APP_USR`. Copia el token desde la pestaña **Prueba**. La API solo entrega URLs y concilia IDs de órdenes del sandbox chileno.
 
 1. Inicia sesión como cliente y agrega productos al carrito con `POST /api/carrito`.
 2. Envía `POST /api/pedidos` con `{"claveCompra":"63d31a85-a86d-4af0-b755-7a274e826fc9"}` usando un UUID nuevo por compra y reutilizándolo al reenviar la misma solicitud. En MySQL se guardan los precios, se reservan las unidades y se vacía el carrito.

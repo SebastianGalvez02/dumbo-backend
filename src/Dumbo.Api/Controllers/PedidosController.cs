@@ -65,7 +65,7 @@ public sealed class PedidosController(
         if (pedido is null)
             return NotFound();
 
-        if (!pagos.Configurado)
+        if (!pagos.CheckoutConfigurado)
             return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Mercado Pago de prueba sin configurar.");
 
         try
