@@ -10,7 +10,8 @@ internal static class Migraciones
         "usuarios", "productos", "carritos", "items_carrito", "pedidos", "detalles_pedido",
         "pagos", "articulos_reporte", "equivalencias_producto", "agregar_al_carrito",
         "preparar_pedido", "registrar_pago", "resolver_pago", "cancelar_pedido",
-        "reporte_catalogo", "reporte_ventas_diarias", "reporte_ventas_productos", "reporte_inventario"
+        "reporte_catalogo", "reporte_ventas_diarias", "reporte_ventas_productos", "reporte_inventario",
+        "reporte_catalogo_normalizado"
     ];
 
     public static void Aplicar(MySqlDataSource origen, bool desarrollo)
