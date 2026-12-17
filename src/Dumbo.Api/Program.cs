@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Dumbo.Api.Integrations.Email;
+using Dumbo.Api.Integrations.Pagos;
 using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,6 +32,15 @@ builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<ImportacionProductosService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+
+builder.Services.AddSingleton<PedidoRepository>();
+builder.Services.AddScoped<PagoPedidoService>();
+builder.Services.Configure<MercadoPagoOptions>(builder.Configuration.GetSection("MercadoPago"));
+builder.Services.AddHttpClient<MercadoPagoClient>(http =>
+{
+    http.BaseAddress = new Uri("https://api.mercadopago.com/");
+    http.Timeout = TimeSpan.FromSeconds(8);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
 // Correo: SMTP
 builder.Services.AddScoped<IEmailService, EmailServiceSmtp>();

@@ -12,6 +12,8 @@ services:
       ConnectionStrings__MySql: 'Server=db;Port=3306;Database=dumbo;User ID=dumbo;Password="${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env}";'
       Jwt__Key: "${JWT_KEY:?Define JWT_KEY en .env}"
       Frontend__Url: "${FRONTEND_URL:?Define FRONTEND_URL en .env}"
+      MercadoPago__AccessTokenPrueba: "${MERCADO_PAGO_ACCESS_TOKEN_PRUEBA:-}"
+      MercadoPago__FirmaWebhook: "${MERCADO_PAGO_FIRMA_WEBHOOK:-}"
       Smtp__Host: mailpit
       Smtp__Port: "1025"
       Smtp__UsarSsl: "false"
