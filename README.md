@@ -21,9 +21,7 @@ Backend monolítico organizado en capas, con frontend Next.js separado.
 - Data: acceso a datos.
 - Integrations: correo y pasarela de pago.
 
-La API incluye autenticación, usuarios, productos y correo SMTP. Si se configura
-`ConnectionStrings:MySql`, verifica la conexión a MySQL al arrancar. Los
-repositorios de usuarios y productos todavía almacenan sus datos en memoria.
+La API usa MySQL para usuarios, productos, carritos, pedidos y pagos. Configura `ConnectionStrings:MySql` para iniciar la API y aplicar las migraciones.
 
 ## Desplegar backend y MySQL en Ubuntu
 
@@ -77,6 +75,29 @@ docker ps              # ver si está corriendo
 ## Endpoints iniciales
 
 - GET /openapi/v1.json: documento OpenAPI disponible en desarrollo.
+
+## Mercado Pago Checkout Pro con Orders en modo prueba
+
+Para abrir Checkout Pro desde el carrito, basta con el Access Token de **Prueba** de la aplicación de Mercado Pago. Para confirmar el pago automáticamente en Dumbo, registra la URL HTTPS pública de la API con la ruta `/api/webhooks/mercadopago` en **Configuración de webhooks**, selecciona **Order (Mercado Pago)** y guarda para obtener la firma secreta.
+
+Configura ambos valores en el backend. En desarrollo puedes usar User Secrets desde la raíz del repositorio.
+
+```powershell
+dotnet user-secrets set "MercadoPago:AccessTokenPrueba" "<access token de Prueba>" --project src/Dumbo.Api
+dotnet user-secrets set "MercadoPago:FirmaWebhook" "<firma secreta>" --project src/Dumbo.Api
+```
+
+En la VM, define `MERCADO_PAGO_ACCESS_TOKEN_PRUEBA` en el archivo `.env` usado por Compose. Para habilitar el webhook, añade `MERCADO_PAGO_FIRMA_WEBHOOK` al mismo archivo. Mercado Pago emite credenciales de prueba con prefijo `APP_USR`. Copia el token desde la pestaña **Prueba**. La API solo entrega URLs y concilia IDs de órdenes del sandbox chileno.
+
+1. Inicia sesión como cliente y agrega productos al carrito con `POST /api/carrito`.
+2. Envía `POST /api/pedidos` con `{"claveCompra":"63d31a85-a86d-4af0-b755-7a274e826fc9"}` usando un UUID nuevo por compra y reutilizándolo al reenviar la misma solicitud. En MySQL se guardan los precios, se reservan las unidades y se vacía el carrito.
+3. Envía `POST /api/pedidos/{id}/pago` con el mismo JWT y abre el campo `pago.checkoutUrl` en incógnito. Usa la tarjeta de prueba del panel con titular `APRO` para aprobación o `OTHE` para rechazo.
+4. Consulta `GET /api/pedidos/{id}`. El webhook valida su firma y consulta la orden en Mercado Pago antes de registrar el estado. Con `processed/accredited` y el importe esperado, la API devuelve el pedido `Pagado` y el pago `Aprobado`.
+5. Tras un rechazo o expiración, `POST /api/pedidos/{id}/pago` permite iniciar otro intento. `POST /api/pedidos/{id}/cancelacion` devuelve las unidades al stock cuando el pedido está pendiente y no hay un pago pendiente de conciliación.
+
+Los endpoints de pedidos requieren JWT de cliente y verifican la propiedad del pedido. El webhook usa la firma de Mercado Pago. Para esta etapa, la confirmación cubre aprobación, rechazo, cancelación y expiración de la orden remota.
+
+[Guía de Checkout Pro con Orders](https://www.mercadopago.cl/developers/es/docs/checkout-pro-orders/overview) · [Prueba con tarjetas](https://www.mercadopago.cl/developers/es/docs/checkout-pro-orders/integration-test/test-purchase-with-card)
 
 ## Detener la aplicación
 
