@@ -21,9 +21,9 @@ Backend monolítico organizado en capas, con frontend Next.js separado.
 - Data: acceso a datos.
 - Integrations: correo y pasarela de pago.
 
-La API incluye autenticación, usuarios, productos y correo SMTP. Si se configura
-`ConnectionStrings:MySql`, verifica la conexión a MySQL al arrancar. Los
-repositorios de usuarios y productos todavía almacenan sus datos en memoria.
+La API incluye autenticación, usuarios, productos, carrito y correo SMTP.
+La conexión `ConnectionStrings:MySql` es obligatoria y se verifica al aplicar
+las migraciones al arrancar. Los repositorios consultan y actualizan MySQL.
 
 ## Desplegar backend y MySQL en Ubuntu
 
