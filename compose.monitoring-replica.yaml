@@ -1,0 +1,20 @@
+# Complemento opcional de compose.mysql-replica.yaml, en la VM réplica.
+services:
+  replica:
+    environment:
+      MYSQL_EXPORTER_PASSWORD: "${MYSQL_EXPORTER_PASSWORD:?Define MYSQL_EXPORTER_PASSWORD en .env}"
+
+  mysql-exporter:
+    image: prom/mysqld-exporter:v0.21.0
+    restart: unless-stopped
+    command:
+      - --mysqld.address=replica:3306
+      - --mysqld.username=dumbo_metrics
+      - --collect.info_schema.schema_size
+      - --exporter.query_timeout=5
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: "${MYSQL_EXPORTER_PASSWORD:?Define MYSQL_EXPORTER_PASSWORD en .env}"
+    depends_on:
+      - replica
+    ports:
+      - "${NODE_EXPORTER_BIND_ADDRESS:?Define la IP privada de esta VM}:9104:9104"

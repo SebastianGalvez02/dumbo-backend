@@ -34,6 +34,9 @@ manual](DEPLOYMENT.md) para construir y subir la imagen desde tu PC,
 configurar los secretos y arrancar los contenedores. La VM solo necesita
 Docker y los archivos de configuración del despliegue.
 
+Para observar la API, MySQL, contenedores y VM Linux con Prometheus y Grafana,
+consulta la [guía técnica de monitoreo](monitoring/README.md).
+
 ## Requisitos
 
 - SDK de .NET 10.
