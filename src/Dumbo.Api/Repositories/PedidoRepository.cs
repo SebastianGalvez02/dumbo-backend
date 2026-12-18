@@ -23,7 +23,7 @@ public sealed class PedidoRepository(MySqlDataSource origen)
         await using var conexion = await origen.OpenConnectionAsync(ct);
         await using var comando = conexion.CreateCommand();
         comando.CommandText = """
-            SELECT pe.estado, pe.total, pe.moneda, p.codigo, p.nombre, d.cantidad, d.precio_unitario,
+            SELECT pe.estado, pe.total, pe.moneda, pe.creado_en, p.codigo, p.nombre, p.imagen, d.cantidad, d.precio_unitario,
                    pa.id AS pago_id, pa.estado AS estado_pago, mp.orden_id, mp.checkout_url
             FROM pedidos pe
             JOIN detalles_pedido d ON d.pedido_id = pe.id
@@ -49,14 +49,38 @@ public sealed class PedidoRepository(MySqlDataSource origen)
                 estado == "Pendiente" ? TextoOpcional(lector, "checkout_url") : null);
         }
         var pedido = new PedidoDto(pedidoId, lector.GetString("estado"), lector.GetDecimal("total"),
-            lector.GetString("moneda"), detalles, pago);
+            lector.GetString("moneda"), detalles, pago,
+            DateTime.SpecifyKind(lector.GetDateTime("creado_en"), DateTimeKind.Utc));
         do
         {
             detalles.Add(new DetallePedidoDto(lector.GetString("codigo"), lector.GetString("nombre"),
-                lector.GetInt32("cantidad"), lector.GetDecimal("precio_unitario")));
+                lector.GetInt32("cantidad"), lector.GetDecimal("precio_unitario"), TextoOpcional(lector, "imagen")));
         } while (await lector.ReadAsync(ct));
 
         return pedido;
+    }
+
+    public async Task<List<PedidoDto>> ListarAsync(int clienteId, CancellationToken ct)
+    {
+        var ids = new List<long>();
+        await using (var conexion = await origen.OpenConnectionAsync(ct))
+        await using (var comando = conexion.CreateCommand())
+        {
+            comando.CommandText = "SELECT id FROM pedidos WHERE usuario_id = @cliente ORDER BY id DESC LIMIT 50";
+            comando.Parameters.AddWithValue("@cliente", clienteId);
+            await using var lector = await comando.ExecuteReaderAsync(ct);
+            while (await lector.ReadAsync(ct))
+                ids.Add(lector.GetInt64("id"));
+        }
+
+        // Se reutiliza ObtenerAsync para que cada pedido venga con sus productos y su último pago.
+        var resultado = new List<PedidoDto>();
+        foreach (var id in ids)
+        {
+            if (await ObtenerAsync(clienteId, id, ct) is { } pedido)
+                resultado.Add(pedido);
+        }
+        return resultado;
     }
 
     internal async Task<IntentoMercadoPago?> ObtenerOCrearIntentoAsync(

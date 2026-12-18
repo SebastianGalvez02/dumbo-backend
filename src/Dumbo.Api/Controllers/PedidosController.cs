@@ -43,6 +43,16 @@ public sealed class PedidosController(
         }
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Listar(CancellationToken ct)
+    {
+        var cliente = ObtenerCliente();
+        if (cliente is null)
+            return Forbid();
+
+        return Ok(await pedidos.ListarAsync(cliente.Id, ct));
+    }
+
     [HttpGet("{id:long}")]
     public async Task<IActionResult> Obtener(long id, CancellationToken ct)
     {
