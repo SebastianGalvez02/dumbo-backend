@@ -131,7 +131,17 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-Migraciones.Aplicar(app.Services.GetRequiredService<MySqlDataSource>(), app.Environment.IsDevelopment());
+var origen = app.Services.GetRequiredService<MySqlDataSource>();
+Migraciones.Aplicar(origen);
+
+if (app.Configuration.GetValue<bool>("Seeder:Habilitado"))
+{
+    if (!app.Environment.IsDevelopment())
+        app.Logger.LogWarning("Seeder habilitado fuera de desarrollo. Utilizar solo una base de demostración.");
+
+    if (Seeder.Aplicar(origen))
+        app.Logger.LogInformation("Datos de prueba inicializados.");
+}
 
 if (app.Environment.IsDevelopment())
 {

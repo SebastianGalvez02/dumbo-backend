@@ -61,6 +61,47 @@ dotnet run --project src/Dumbo.Api --launch-profile http
 
 Dirección local configurada: http://localhost:5033
 
+### Datos de prueba (seeder)
+
+El seeder se ejecuta después de las migraciones y carga los datos directamente
+en la base MySQL principal. En desarrollo está habilitado por defecto; se puede
+desactivar con `Seeder__Habilitado=false`.
+
+En una base de demostración vacía genera 17 usuarios (1 administrador, 4
+trabajadores y 12 clientes), 35 productos en 5 categorías, 4 carritos con
+productos y 60 pedidos (50 pagados, 5 pendientes y 5 cancelados). Los reportes
+incluyen ventas de los últimos 90 días y tres grupos de productos equivalentes.
+Los pedidos pendientes se pueden pagar o cancelar; los pagos históricos usan
+el proveedor de prueba `Seeder`, sin consumir Mercado Pago ni enviar correos.
+
+| Usuario | Contraseña inicial | Caso |
+| --- | --- | --- |
+| admin@dumbo.test | Admin1234 | Administrador |
+| trabajador@dumbo.test | Trabajador123 | Trabajador |
+| cliente@dumbo.test | Cliente123 | Cliente |
+| cliente02@dumbo.test | Cliente123 | Cliente con carrito y pedidos |
+| cliente09@dumbo.test | Cliente123 | Cliente con carrito vacío |
+| deshabilitado@dumbo.test | Cliente123 | Cliente deshabilitado |
+| nuevo@dumbo.test | JuanPerez | Cambio de contraseña pendiente |
+| trabajador02@dumbo.test | Trabajador123 | Trabajador habilitado |
+| trabajador03@dumbo.test | DiegoSilva | Cambio de contraseña pendiente |
+| trabajador04@dumbo.test | Trabajador123 | Trabajador deshabilitado |
+| cliente03@dumbo.test a cliente08@dumbo.test | Cliente123 | Clientes habilitados |
+| cliente10@dumbo.test | Cliente123 | Cliente deshabilitado |
+
+La carga se registra en `seed_ejecuciones` y se realiza en una transacción:
+reiniciar no duplica datos ni restablece contraseñas, stock o carritos. Si ya
+existen las cinco cuentas del seeder anterior, se conservan sin cambios y
+los carritos y pedidos se asignan a clientes recién creados. Los códigos
+`DEMO-001` a `DEMO-035` y los correos nuevos deben estar disponibles.
+La réplica de reportes recibe los datos mediante la replicación de MySQL.
+
+En la VM está deshabilitado por defecto. Solo en una base dedicada a
+demostración, aislada de producción, se puede configurar
+`SEEDER_HABILITADO=true` en el `.env` y recrear el contenedor del backend.
+Deshabilitarlo después no elimina los datos ni las cuentas de prueba; no
+deben utilizarse estas credenciales en una base con datos reales.
+
 ### Correos en desarrollo 
 levantar Mailpit con:
 ```powershell

@@ -12,6 +12,7 @@ services:
       ConnectionStrings__MySql: 'Server=db;Port=3306;Database=dumbo;User ID=dumbo;Password="${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env}";'
       ConnectionStrings__MySqlReportes: "${MYSQL_REPORTES_CONNECTION_STRING:-}"
       Reportes__UsarBasePrincipal: "${REPORTES_USAR_BASE_PRINCIPAL:-true}"
+      Seeder__Habilitado: "${SEEDER_HABILITADO:-false}"
       Jwt__Key: "${JWT_KEY:?Define JWT_KEY en .env}"
       Frontend__Url: "${FRONTEND_URL:?Define FRONTEND_URL en .env}"
       MercadoPago__AccessTokenPrueba: "${MERCADO_PAGO_ACCESS_TOKEN_PRUEBA:-}"
