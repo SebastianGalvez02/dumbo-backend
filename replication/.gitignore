@@ -1,0 +1,9 @@
+# Respaldos, certificados, claves y entorno local de una instalación.
+*.sql
+*.sql.gz
+*.pem
+*.key
+*.csr
+*.srl
+*.env
+*.tmp.*

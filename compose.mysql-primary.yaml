@@ -9,6 +9,6 @@ services:
       - --ssl-cert=/etc/mysql/tls/server-cert.pem
       - --ssl-key=/etc/mysql/tls/server-key.pem
     ports:
-      - "${MYSQL_PRIMARY_BIND_ADDRESS:?Configura la IP privada del principal}:3306:3306"
+      - "${MYSQL_PRIMARY_BIND_ADDRESS:?Configura la IP privada del principal}:${MYSQL_PRIMARY_PORT:-3306}:3306"
     volumes:
       - "${MYSQL_PRIMARY_TLS_DIR:?Configura el directorio de certificados}:/etc/mysql/tls:ro"
