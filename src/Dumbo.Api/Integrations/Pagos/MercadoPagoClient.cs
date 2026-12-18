@@ -16,7 +16,7 @@ public sealed class MercadoPagoClient(HttpClient http, IOptions<MercadoPagoOptio
 
     public bool WebhookConfigurado => CheckoutConfigurado && !string.IsNullOrWhiteSpace(options.Value.FirmaWebhook);
 
-    internal static string CrearSolicitud(string referencia, string correo, PedidoDto pedido) =>
+    internal static string CrearSolicitud(string referencia, string correo, PedidoDto pedido, string urlRetorno) =>
         JsonSerializer.Serialize(new
         {
             type = "online",
@@ -24,7 +24,18 @@ public sealed class MercadoPagoClient(HttpClient http, IOptions<MercadoPagoOptio
             external_reference = referencia,
             total_amount = FormatearPesos(pedido.Total),
             payer = new { email = correo },
-            config = new { online = new { retries = new { allowed = false } } },
+            config = new
+            {
+                online = new
+                {
+                    retries = new { allowed = false },
+                    // Al terminar, Mercado Pago devuelve al comprador a Dumbo.
+                    success_url = urlRetorno,
+                    pending_url = urlRetorno,
+                    failure_url = urlRetorno,
+                    auto_return = "all"
+                }
+            },
             items = pedido.Detalles.Select(item => new
             {
                 title = string.Concat(item.Nombre.EnumerateRunes().Take(256)),
@@ -47,6 +58,14 @@ public sealed class MercadoPagoClient(HttpClient http, IOptions<MercadoPagoOptio
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"v1/orders/{Uri.EscapeDataString(ordenId)}");
         return await EnviarAsync(request, ct);
+    }
+
+
+    internal async Task<OrdenMercadoPago> CancelarAsync(string ordenId, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"v1/orders/{Uri.EscapeDataString(ordenId)}/cancel");
+        request.Headers.Add("X-Idempotency-Key", Guid.NewGuid().ToString("D"));
+        return (await EnviarAsync(request, ct))!;
     }
 
     internal static bool EsOrdenDePrueba(string? id) =>
