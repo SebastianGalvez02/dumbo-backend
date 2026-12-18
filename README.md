@@ -72,6 +72,28 @@ docker stop mailpit    # detener
 docker ps              # ver si está corriendo
 ```
 
+### Correos en producción (Resend)
+
+El servicio SMTP existente usa Resend con STARTTLS en el puerto 587.
+Verifica un dominio en Resend, genera una API key de envío y configura
+`SMTP_REMITENTE` y `RESEND_API_KEY` en el .env de la VM. El remitente debe
+pertenecer al dominio verificado. No guardes la clave en Git.
+
+Si la VM se usa únicamente para pruebas con Mailpit, configura
+`SMTP_HOST=mailpit`, `SMTP_PORT=1025`, `SMTP_USAR_SSL=false`,
+`SMTP_USUARIO=`, `SMTP_REMITENTE=no-reply@dumbo.test` y deja
+`RESEND_API_KEY` vacío.
+
+El registro devuelve HTTP 201 cuando la cuenta se guarda en MySQL.
+El campo `correoEnviado` indica si el servidor SMTP aceptó el mensaje.
+Si el valor es false, el usuario puede solicitar un enlace mediante
+`POST /api/auth/recuperar-contrasena` cuando el servicio de correo esté disponible.
+La recuperación mantiene una respuesta general y el enlace vence en 30 minutos.
+Un correo ya registrado devuelve HTTP 409. Si la dirección es incorrecta,
+un administrador habilitado debe corregirla mediante `PUT /api/clientes/{id}`
+tras verificar la identidad del cliente. Después se puede solicitar la recuperación
+con el correo corregido.
+
 ## Endpoints iniciales
 
 - GET /openapi/v1.json: documento OpenAPI disponible en desarrollo.

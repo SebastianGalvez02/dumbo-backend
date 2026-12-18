@@ -5,6 +5,6 @@ namespace Dumbo.Api.Interfaces;
 public interface IClienteService
 {
     List<ClienteResponseDto> Listar();
-    ResultadoGestion Editar(int id, EditarClienteDto request);
+    ResultadoGestion Editar(int id, EditarClienteDto request, bool puedeCambiarCorreo);
     ResultadoGestion CambiarEstado(int id, bool habilitado);
 }
