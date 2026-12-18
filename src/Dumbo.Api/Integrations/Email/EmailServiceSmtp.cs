@@ -21,41 +21,45 @@ public class EmailServiceSmtp : IEmailService
         _logger = logger;
     }
 
-    public void Enviar(string destinatario, string asunto, string texto, string html)
+    public bool Enviar(string destinatario, string asunto, string texto, string html)
     {
         var smtp = _config.GetSection("Smtp");
 
-        using var mensaje = new MailMessage
-        {
-            From = new MailAddress(smtp["Remitente"]!, smtp["RemitenteNombre"]),
-            Subject = asunto,
-            Body = texto,
-            IsBodyHtml = false
-        };
-        mensaje.To.Add(destinatario);
-        mensaje.AlternateViews.Add(
-            AlternateView.CreateAlternateViewFromString(html, Encoding.UTF8, MediaTypeNames.Text.Html));
-
-        using var cliente = new SmtpClient(smtp["Host"], smtp.GetValue<int>("Port"))
-        {
-            EnableSsl = smtp.GetValue<bool>("UsarSsl")
-        };
-
-        // Solo si hay credenciales.
-        if (!string.IsNullOrEmpty(smtp["Usuario"]))
-        {
-            cliente.Credentials = new NetworkCredential(smtp["Usuario"], smtp["Contrasena"]);
-        }
-
         try
         {
+            using var mensaje = new MailMessage
+            {
+                From = new MailAddress(smtp["Remitente"]!, smtp["RemitenteNombre"]),
+                Subject = asunto,
+                Body = texto,
+                IsBodyHtml = false
+            };
+            mensaje.To.Add(destinatario);
+            mensaje.AlternateViews.Add(
+                AlternateView.CreateAlternateViewFromString(html, Encoding.UTF8, MediaTypeNames.Text.Html));
+
+            using var cliente = new SmtpClient(smtp["Host"], smtp.GetValue<int>("Port"))
+            {
+                EnableSsl = smtp.GetValue<bool>("UsarSsl"),
+                Timeout = 10000
+            };
+
+            if (!string.IsNullOrEmpty(smtp["Usuario"]))
+            {
+                if (!cliente.EnableSsl || string.IsNullOrWhiteSpace(smtp["Contrasena"]))
+                    throw new InvalidOperationException("Configura TLS y las credenciales SMTP.");
+
+                cliente.Credentials = new NetworkCredential(smtp["Usuario"], smtp["Contrasena"]);
+            }
+
             cliente.Send(mensaje);
-            _logger.LogInformation("Correo enviado a {Destinatario}", destinatario);
+            _logger.LogInformation("Correo aceptado por SMTP");
+            return true;
         }
-        catch (SmtpException ex)
+        catch (Exception ex) when (ex is SmtpException or InvalidOperationException or ArgumentException or FormatException)
         {
-            // No se lanza el error para no revelar al usuario si el correo existe.
-            _logger.LogError(ex, "No se pudo enviar el correo a {Destinatario}", destinatario);
+            _logger.LogError(ex, "No se pudo enviar el correo");
+            return false;
         }
     }
 }

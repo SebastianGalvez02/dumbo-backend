@@ -1,4 +1,3 @@
-using Dumbo.Api.Repositories;
 using MySqlConnector;
 
 namespace Dumbo.Api.Data;
@@ -10,10 +9,12 @@ internal static class Migraciones
         "usuarios", "productos", "carritos", "items_carrito", "pedidos", "detalles_pedido",
         "pagos", "articulos_reporte", "equivalencias_producto", "agregar_al_carrito",
         "preparar_pedido", "registrar_pago", "resolver_pago", "cancelar_pedido",
-        "reporte_catalogo", "reporte_ventas_diarias", "reporte_ventas_productos", "reporte_inventario", "ordenes_mercado_pago"
+        "reporte_catalogo", "reporte_ventas_diarias", "reporte_ventas_productos", "reporte_inventario",
+        "reporte_catalogo_normalizado", "ordenes_mercado_pago", "reporte_catalogo_calidad_datos",
+        "seed_ejecuciones"
     ];
 
-    public static void Aplicar(MySqlDataSource origen, bool desarrollo)
+    public static void Aplicar(MySqlDataSource origen)
     {
         using var conexion = origen.OpenConnection();
         using var comando = conexion.CreateCommand();
@@ -81,18 +82,6 @@ internal static class Migraciones
                 }
                 comando.CommandText = "INSERT INTO migraciones (version) VALUES (@version)";
                 comando.ExecuteNonQuery();
-            }
-
-            if (desarrollo)
-            {
-                comando.CommandText = "SELECT COUNT(*) FROM usuarios";
-                if (Convert.ToInt64(comando.ExecuteScalar()) == 0)
-                {
-                    using var transaccion = conexion.BeginTransaction();
-                    foreach (var usuario in DatosPrueba.ObtenerUsuarios())
-                        UsuarioRepository.Insertar(conexion, usuario, transaccion);
-                    transaccion.Commit();
-                }
             }
         }
         finally

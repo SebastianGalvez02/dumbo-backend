@@ -96,16 +96,17 @@ public class AuthController : ControllerBase
     [HttpPost("registro")]
     public IActionResult Registro([FromBody] RegistrarClienteDto request)
     {
-        var cliente = _registroService.RegistrarCliente(request);
+        var resultado = _registroService.RegistrarCliente(request);
 
-        if (cliente is null)
+        if (resultado is null)
         {
-            return Conflict(new { mensaje = "El correo electrónico ya está registrado" });
+            return Conflict(new { mensaje = "El correo electrónico ya está registrado. Si no puedes acceder, usa la recuperación de contraseña." });
         }
 
         return StatusCode(StatusCodes.Status201Created, new
         {
-            mensaje = "Registro exitoso. Revisa tu correo para obtener tu contraseña inicial"
+            mensaje = resultado.Mensaje,
+            correoEnviado = resultado.CorreoEnviado
         });
     }
 }

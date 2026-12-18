@@ -130,7 +130,8 @@ public class UsuarioRepository(MySqlDataSource origen) : IUsuarioRepository
               AND (@token IS NULL OR (token_recuperacion_hash = @token AND token_recuperacion_expira > UTC_TIMESTAMP(6)))
             """, ("@id", usuario.Id), ("@actual", usuario.ContrasenaHash), ("@nueva", nuevaHash), ("@token", tokenHash)) == 1;
 
-    public ResultadoGestion EditarCliente(int id, string nombres, string apellidos, string telefono, string correo)
+    public ResultadoGestion EditarCliente(int id, string nombres, string apellidos, string telefono, string correo,
+        bool puedeCambiarCorreo)
     {
         try
         {
@@ -139,9 +140,13 @@ public class UsuarioRepository(MySqlDataSource origen) : IUsuarioRepository
                     token_recuperacion_hash = IF(correo = @correo, token_recuperacion_hash, NULL),
                     token_recuperacion_expira = IF(correo = @correo, token_recuperacion_expira, NULL),
                     correo = @correo WHERE id = @id AND rol = 'Cliente'
+                      AND (@puedeCambiarCorreo OR BINARY correo = BINARY @correo)
                 """, ("@id", id), ("@nombres", nombres), ("@apellidos", apellidos),
-                ("@telefono", telefono), ("@correo", correo.Trim()));
-            return filas == 1 ? ResultadoGestion.Exitoso : ResultadoGestion.NoEncontrado;
+                ("@telefono", telefono), ("@correo", correo.Trim()), ("@puedeCambiarCorreo", puedeCambiarCorreo));
+            if (filas == 1) return ResultadoGestion.Exitoso;
+            return !puedeCambiarCorreo && ObtenerPorId(id) is { Rol: Rol.Cliente }
+                ? ResultadoGestion.CorreoNoPermitido
+                : ResultadoGestion.NoEncontrado;
         }
         catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
         {

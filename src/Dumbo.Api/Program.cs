@@ -30,6 +30,42 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITrabajadorService, TrabajadorService>();
 builder.Services.AddScoped<IRegistroService, RegistroService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
+builder.Services.AddScoped<IReporteService, ReporteService>();
+var conexionReportes = builder.Configuration.GetConnectionString("MySqlReportes");
+var usarBasePrincipal = builder.Configuration.GetValue<bool>("Reportes:UsarBasePrincipal");
+
+if (!string.IsNullOrWhiteSpace(conexionReportes))
+{
+    builder.Services.AddKeyedSingleton<MySqlDataSource>("Reportes", (_, _) =>
+    {
+        var cadenaReportes = new MySqlConnectionStringBuilder(conexionReportes)
+        {
+            ConnectionTimeout = 5,
+            MaximumPoolSize = 10
+        };
+        return new MySqlDataSourceBuilder(cadenaReportes.ConnectionString).Build();
+    });
+}
+
+builder.Services.AddScoped<IReporteRepository>(sp => new ReporteRepository(() =>
+{
+    if (!string.IsNullOrWhiteSpace(conexionReportes))
+    {
+        try
+        {
+            return sp.GetRequiredKeyedService<MySqlDataSource>("Reportes");
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InvalidOperationException("La conexión de reportes no es válida.", ex);
+        }
+    }
+
+    if (usarBasePrincipal)
+        return sp.GetRequiredService<MySqlDataSource>();
+
+    throw new InvalidOperationException("Configura ConnectionStrings:MySqlReportes.");
+}));
 builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<ImportacionProductosService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
@@ -101,7 +137,17 @@ if (puertoMetricas is > 0)
 
 var app = builder.Build();
 
-Migraciones.Aplicar(app.Services.GetRequiredService<MySqlDataSource>(), app.Environment.IsDevelopment());
+var origen = app.Services.GetRequiredService<MySqlDataSource>();
+Migraciones.Aplicar(origen);
+
+if (app.Configuration.GetValue<bool>("Seeder:Habilitado"))
+{
+    if (!app.Environment.IsDevelopment())
+        app.Logger.LogWarning("Seeder habilitado fuera de desarrollo. Utilizar solo una base de demostración.");
+
+    if (Seeder.Aplicar(origen))
+        app.Logger.LogInformation("Datos de prueba inicializados.");
+}
 
 if (app.Environment.IsDevelopment())
 {

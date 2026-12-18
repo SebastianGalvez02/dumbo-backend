@@ -6,7 +6,7 @@ using Dumbo.Api.Repositories;
 
 namespace Dumbo.Api.Services;
 
-public sealed class PagoPedidoService(PedidoRepository pedidos, MercadoPagoClient mercadoPago)
+public sealed class PagoPedidoService(PedidoRepository pedidos, MercadoPagoClient mercadoPago, IConfiguration config)
 {
     public bool CheckoutConfigurado => mercadoPago.CheckoutConfigurado;
 
@@ -28,7 +28,8 @@ public sealed class PagoPedidoService(PedidoRepository pedidos, MercadoPagoClien
             throw new PedidoNoPagableException("El correo del cliente es demasiado largo para Checkout Pro.");
 
         var referencia = Guid.NewGuid().ToString("D");
-        var solicitud = MercadoPagoClient.CrearSolicitud(referencia, correo, pedido);
+        var urlRetorno = $"{config["Frontend:Url"]?.TrimEnd('/')}/catalogo";
+        var solicitud = MercadoPagoClient.CrearSolicitud(referencia, correo, pedido, urlRetorno);
         var intento = await pedidos.ObtenerOCrearIntentoAsync(clienteId, pedido, referencia, solicitud, ct);
         if (intento is null)
         {
@@ -49,6 +50,22 @@ public sealed class PagoPedidoService(PedidoRepository pedidos, MercadoPagoClien
         {
             // Permite recuperar el estado si el comprador vuelve a intentar y faltó un webhook.
             var orden = await ConsultarOrdenAsync(intento.OrdenId!, ct);
+
+            // Si el comprador volvió sin pagar (checkout abandonado o tarjeta rechazada),
+            // se cancela la orden para que no se pueda pagar después y el pedido quede rechazado.
+            if (orden is { Status: "created" } or { Status: "action_required", StatusDetail: "waiting_retry" })
+            {
+                try
+                {
+                    orden = await mercadoPago.CancelarAsync(intento.OrdenId!, ct);
+                }
+                catch (HttpRequestException)
+                {
+                    // Si el pago se aprobó justo antes de cancelar, se usa el estado más reciente.
+                    orden = await ConsultarOrdenAsync(intento.OrdenId!, ct);
+                }
+            }
+
             await AplicarOrdenAsync(intento, intento.OrdenId!, orden, null, ct);
         }
 

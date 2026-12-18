@@ -10,14 +10,19 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__MySql: 'Server=db;Port=3306;Database=dumbo;User ID=dumbo;Password="${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env}";'
+      ConnectionStrings__MySqlReportes: "${MYSQL_REPORTES_CONNECTION_STRING:-}"
+      Reportes__UsarBasePrincipal: "${REPORTES_USAR_BASE_PRINCIPAL:-true}"
+      Seeder__Habilitado: "${SEEDER_HABILITADO:-false}"
       Jwt__Key: "${JWT_KEY:?Define JWT_KEY en .env}"
       Frontend__Url: "${FRONTEND_URL:?Define FRONTEND_URL en .env}"
       MercadoPago__AccessTokenPrueba: "${MERCADO_PAGO_ACCESS_TOKEN_PRUEBA:-}"
       MercadoPago__FirmaWebhook: "${MERCADO_PAGO_FIRMA_WEBHOOK:-}"
-      Smtp__Host: mailpit
-      Smtp__Port: "1025"
-      Smtp__UsarSsl: "false"
-      Smtp__Remitente: no-reply@dumbo.test
+      Smtp__Host: "${SMTP_HOST:-smtp.resend.com}"
+      Smtp__Port: "${SMTP_PORT:-587}"
+      Smtp__UsarSsl: "${SMTP_USAR_SSL:-true}"
+      Smtp__Usuario: "${SMTP_USUARIO-resend}"
+      Smtp__Contrasena: "${RESEND_API_KEY:-}"
+      Smtp__Remitente: "${SMTP_REMITENTE:-}"
       Smtp__RemitenteNombre: Dumbo Supermercados
     depends_on:
       db:

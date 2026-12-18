@@ -1,4 +1,7 @@
 services:
+  backend:
+    volumes:
+      - "${MYSQL_PRIMARY_TLS_DIR:?Configura el directorio de certificados}/ca.pem:/etc/mysql/reportes-ca.pem:ro"
   db:
     command:
       - --server-id=1
