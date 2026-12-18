@@ -1,0 +1,4 @@
+# Los targets remotos dependen de las IP reales del laboratorio.
+*.json
+!*-empty.json
+!.gitignore

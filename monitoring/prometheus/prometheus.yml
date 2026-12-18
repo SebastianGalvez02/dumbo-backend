@@ -1,0 +1,45 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [prometheus:9090]
+        labels:
+          server: backend
+
+  - job_name: api
+    static_configs:
+      - targets: [backend:9464]
+        labels:
+          server: backend
+
+  - job_name: node
+    static_configs:
+      - targets: [host.docker.internal:9100]
+        labels:
+          server: backend
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/node-*.json]
+        refresh_interval: 30s
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: [cadvisor:8080]
+        labels:
+          server: backend
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/cadvisor-*.json]
+        refresh_interval: 30s
+
+  - job_name: mysql
+    static_configs:
+      - targets: [mysql-exporter:9104]
+        labels:
+          server: backend
+          role: primary
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/mysql-*.json]
+        refresh_interval: 30s
