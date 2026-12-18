@@ -1,5 +1,52 @@
 # Monitoreo de Dumbo con Prometheus y Grafana
 
+## Presentación en las VM reales
+
+El monitoreo está desplegado y verificado en `dumbo-backend` (`192.168.56.10`) y `dumbo-frontend` (`192.168.56.11`, también réplica MySQL). Prometheus y Grafana se ejecutan en el backend. Se verificaron los 8 targets en UP, las 34 consultas/paneles provisionados con muestras reales, ambas conexiones MySQL, la replicación GTID con retraso de 0 s y la API y frontend con HTTP 200.
+
+Desde Windows, si necesitas restablecer los servicios, abre SSH en las dos VM y utiliza los Compose completos:
+
+```bash
+# VM backend (ssh -p 2223 vboxuser@127.0.0.1)
+cd /opt/dumbo-backend
+sudo docker compose -f compose.vm.yaml -f compose.mysql-primary.yaml -f compose.monitoring.yaml up -d
+sudo bash replication/primary.sh status
+python3 monitoring/check.py --replica
+```
+
+```bash
+# VM frontend/réplica (ssh -p 2222 vboxuser@127.0.0.1)
+cd /opt/dumbo-backend
+sudo docker compose -f compose.mysql-replica.yaml -f compose.monitoring-replica.yaml up -d
+sudo docker compose -f compose.monitoring-exporters.yaml -f compose.monitoring-remote.yaml up -d
+sudo bash replication/replica.sh status
+```
+
+Abre un túnel en otra terminal PowerShell y déjala activa:
+
+```powershell
+ssh -N -p 2223 -L 19090:127.0.0.1:9090 -L 13000:127.0.0.1:3000 vboxuser@127.0.0.1
+```
+
+- Prometheus: `http://localhost:19090/targets`, 8/8 UP, sin autenticación HTTP.
+- Grafana: `http://localhost:13000`, usuario `admin`, contraseña `GRAFANA_ADMIN_PASSWORD` configurada en `/opt/dumbo-backend/.env`.
+- En Grafana, abre los cuatro dashboards en la carpeta Dumbo. Selecciona la última ventana de 15 minutos y actualiza cada 15 segundos.
+
+En otra ventana de PowerShell genera actividad sobre la API real:
+
+```powershell
+$api = 'http://127.0.0.1:18082'
+1..20 | ForEach-Object {
+    curl.exe -s -o NUL -w "Productos HTTP %{http_code}\n" "$api/api/productos"
+    curl.exe -s -o NUL -w "Sin sesión HTTP %{http_code}\n" "$api/api/auth/yo"
+    Start-Sleep -Seconds 1
+}
+```
+
+Consulta `up`, `mysql_up`, `mysql_slave_status_seconds_behind_source{role="replica"}` y `sum by (code) (rate(http_requests_received_total[1m]))` en Prometheus. La demostración de escrituras replicadas está en la [guía de replicación](../replication/README.md).
+
+La API desplegada utiliza `monitoring-local`, construida desde la revisión `6a30b073bbc03314afd029298124d7011c0bb6f7` de `develop` con la instrumentación Prometheus. El timer de actualización se encuentra activo y utiliza `monitoring/update-backend.sh` mediante el drop-in de systemd `dumbo-backend-update.service.d/monitoring.conf`. Conserva los tres archivos Compose y omite el pull de Docker Hub mientras se usa ese tag local. Cuando se publique una imagen oficial instrumentada, cambia `BACKEND_TAG` al tag publicado para reanudar la descarga automática.
+
 ## Arquitectura encontrada
 
 Dumbo se organiza en dos repositorios y se despliega en máquinas virtuales Ubuntu independientes. Los comandos locales de despliegue registran los directorios `/opt/dumbo-frontend` y `/opt/dumbo-backend`, y accesos SSH de VirtualBox en los puertos 2222 y 2223. Consulta `hostname -I` en cada VM para identificar sus IP y `hostname` para identificar qué puerto SSH corresponde a cada una. Los archivos de clase emplean otras IP y un ejemplo FastAPI/PostgreSQL. La configuración de este proyecto corresponde a los siguientes servicios.
@@ -311,7 +358,7 @@ Se usó un despliegue aislado en la VM Linux de Docker Desktop 29.5.2, proyecto 
 | Persistencia | Después de reiniciar Prometheus y Grafana la serie histórica anterior seguía disponible, los cuatro dashboards permanecieron accesibles y se observaron los tres volúmenes nombrados. Se repitió exitosamente la comprobación HTTP. |
 | Configuración remota | Se verificó que el script genere los cinco JSON de descubrimiento para frontend y réplica con IP de prueba, en un directorio temporal. |
 
-La prueba local necesitó `NODE_EXPORTER_ROOT_MOUNT_OPTIONS=ro` y `NODE_EXPORTER_GATEWAY=172.17.0.1` debido a la propagación de montajes de Docker Desktop. La configuración predeterminada para una VM Ubuntu conserva `ro,rslave` y `host-gateway`. Los puertos SSH documentados de las VM (2222 y 2223) no aceptaban conexiones durante la implementación. El registro de las IP reales, el filtrado y los targets de las VM frontend/réplica deben verificarse en ellas cuando estén accesibles. Las pruebas locales usaron credenciales y volúmenes independientes de la instalación del proyecto.
+La prueba local necesitó `NODE_EXPORTER_ROOT_MOUNT_OPTIONS=ro` y `NODE_EXPORTER_GATEWAY=172.17.0.1` debido a la propagación de montajes de Docker Desktop. Después se desplegó y validó el monitoreo en las VM reales, como se detalla en la sección de presentación. Las pruebas locales usaron credenciales y volúmenes independientes de la instalación del proyecto. El panel de retraso usa la métrica `mysql_slave_status_seconds_behind_source` de MySQL 8.4 y admite la anterior `seconds_behind_master`.
 
 ## Solución de problemas
 

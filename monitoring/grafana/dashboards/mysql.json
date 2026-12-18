@@ -513,7 +513,7 @@
             "type": "prometheus",
             "uid": "dumbo-prometheus"
           },
-          "expr": "mysql_slave_status_seconds_behind_master{job=\"mysql\",role=\"replica\"}",
+          "expr": "mysql_slave_status_seconds_behind_source{job=\"mysql\",role=\"replica\"} or mysql_slave_status_seconds_behind_master{job=\"mysql\",role=\"replica\"}",
           "legendFormat": "{{server}} / {{role}}",
           "instant": false,
           "range": true
