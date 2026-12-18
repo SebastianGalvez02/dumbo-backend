@@ -4,11 +4,11 @@ using MySqlConnector;
 
 namespace Dumbo.Api.Repositories;
 
-public class ReporteRepository(MySqlDataSource origen) : IReporteRepository
+public class ReporteRepository(Func<MySqlDataSource> origen) : IReporteRepository
 {
     public List<VentaDiariaDto> Ventas(FiltroVentasDto filtro)
     {
-        using var conexion = origen.OpenConnection();
+        using var conexion = origen().OpenConnection();
         using var comando = conexion.CreateCommand();
         comando.CommandTimeout = 15;
         comando.CommandText = """
@@ -27,7 +27,7 @@ public class ReporteRepository(MySqlDataSource origen) : IReporteRepository
 
     public List<ProductoVendidoDto> ProductosMasVendidos(FiltroVentasDto filtro)
     {
-        using var conexion = origen.OpenConnection();
+        using var conexion = origen().OpenConnection();
         using var comando = conexion.CreateCommand();
         comando.CommandTimeout = 15;
         comando.CommandText = """
@@ -46,7 +46,7 @@ public class ReporteRepository(MySqlDataSource origen) : IReporteRepository
 
     public List<InventarioCategoriaDto> Inventario()
     {
-        using var conexion = origen.OpenConnection();
+        using var conexion = origen().OpenConnection();
         using var comando = conexion.CreateCommand();
         comando.CommandTimeout = 15;
         comando.CommandText = "SELECT categoria, articulos, stock_disponible FROM reporte_inventario ORDER BY categoria";

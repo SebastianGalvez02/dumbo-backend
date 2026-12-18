@@ -11,7 +11,7 @@ internal static class Migraciones
         "pagos", "articulos_reporte", "equivalencias_producto", "agregar_al_carrito",
         "preparar_pedido", "registrar_pago", "resolver_pago", "cancelar_pedido",
         "reporte_catalogo", "reporte_ventas_diarias", "reporte_ventas_productos", "reporte_inventario",
-        "reporte_catalogo_normalizado"
+        "reporte_catalogo_normalizado", "ordenes_mercado_pago", "reporte_catalogo_calidad_datos"
     ];
 
     public static void Aplicar(MySqlDataSource origen, bool desarrollo)
