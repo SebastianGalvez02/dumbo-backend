@@ -21,7 +21,7 @@ public class RegistroService : IRegistroService
         _config = config;
     }
 
-    public ClienteResponseDto? RegistrarCliente(RegistrarClienteDto request)
+    public RegistroClienteResultado? RegistrarCliente(RegistrarClienteDto request)
     {
         var cliente = new Usuario
         {
@@ -42,14 +42,13 @@ public class RegistroService : IRegistroService
             return null; // correo duplicado
         }
 
-        EnviarBienvenida(cliente, contrasenaInicial);
-
-        return ComoRespuesta(cliente);
+        var correoEnviado = EnviarBienvenida(cliente, contrasenaInicial);
+        return new RegistroClienteResultado(ComoRespuesta(cliente), correoEnviado);
     }
 
-    private void EnviarBienvenida(Usuario cliente, string contrasenaInicial)
+    private bool EnviarBienvenida(Usuario cliente, string contrasenaInicial)
     {
-        _emailService.Enviar(
+        return _emailService.Enviar(
             cliente.Correo,
             "Bienvenido a Dumbo Supermercados",
             $"Hola {cliente.Nombres},\n\n" +

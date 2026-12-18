@@ -10,7 +10,7 @@ namespace Dumbo.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = nameof(Rol.Trabajador))]
+[Authorize(Roles = nameof(Rol.Trabajador) + "," + nameof(Rol.Administrador))]
 public class ClientesController : ControllerBase
 {
     private readonly IRegistroService _registroService;
@@ -28,7 +28,7 @@ public class ClientesController : ControllerBase
     [HttpGet]
     public IActionResult Listar()
     {
-        if (!TrabajadorHabilitado())
+        if (!UsuarioHabilitado(Rol.Trabajador) && !UsuarioHabilitado(Rol.Administrador))
             return Forbid();
 
         var clientes = _clienteService.Listar();
@@ -38,16 +38,17 @@ public class ClientesController : ControllerBase
     [HttpPut("{id:int}")]
     public IActionResult Editar(int id, [FromBody] EditarClienteDto request)
     {
-        if (!TrabajadorHabilitado())
+        var administrador = UsuarioHabilitado(Rol.Administrador);
+        if (!administrador && !UsuarioHabilitado(Rol.Trabajador))
             return Forbid();
 
-        return Responder(_clienteService.Editar(id, request));
+        return Responder(_clienteService.Editar(id, request, administrador));
     }
 
     [HttpPatch("{id:int}/estado")]
     public IActionResult CambiarEstado(int id, [FromBody] CambiarEstadoClienteDto request)
     {
-        if (!TrabajadorHabilitado())
+        if (!UsuarioHabilitado(Rol.Trabajador))
             return Forbid();
 
         return Responder(_clienteService.CambiarEstado(id, request.Habilitado!.Value));
@@ -57,29 +58,40 @@ public class ClientesController : ControllerBase
     [HttpPost]
     public IActionResult Registrar([FromBody] RegistrarClienteDto request)
     {
-        var cliente = _registroService.RegistrarCliente(request);
+        if (!UsuarioHabilitado(Rol.Trabajador))
+            return Forbid();
 
-        if (cliente is null)
+        var resultado = _registroService.RegistrarCliente(request);
+
+        if (resultado is null)
         {
-            return Conflict(new { mensaje = "El correo electrónico ya está registrado" });
+            return Conflict(new { mensaje = "El correo electrónico ya está registrado. Si no puedes acceder, usa la recuperación de contraseña." });
         }
 
-        return StatusCode(StatusCodes.Status201Created, cliente);
+        var cliente = resultado.Cliente;
+        return StatusCode(StatusCodes.Status201Created, new
+        {
+            cliente.Id, cliente.Nombres, cliente.Apellidos, cliente.Telefono, cliente.Correo, cliente.Habilitado,
+            correoEnviado = resultado.CorreoEnviado,
+            mensaje = resultado.Mensaje
+        });
     }
 
     private IActionResult Responder(ResultadoGestion resultado) => resultado switch
     {
         ResultadoGestion.Exitoso => NoContent(),
         ResultadoGestion.CorreoDuplicado => Conflict(new { mensaje = "El correo electrónico ya está registrado" }),
+        ResultadoGestion.CorreoNoPermitido => StatusCode(403, new { mensaje = "Solo un administrador puede modificar el correo del cliente" }),
         ResultadoGestion.NoEncontrado => NotFound(new { mensaje = "Cliente no encontrado" }),
         _ => throw new InvalidOperationException("Resultado de gestión desconocido")
     };
 
-    private bool TrabajadorHabilitado()
+    private bool UsuarioHabilitado(Rol rol)
     {
         if (!int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id))
             return false;
 
-        return _usuarios.ObtenerPorId(id) is { Habilitado: true, DebeCambiarContrasena: false, Rol: Rol.Trabajador };
+        return User.IsInRole(rol.ToString()) &&
+            _usuarios.ObtenerPorId(id) is { Habilitado: true, DebeCambiarContrasena: false } usuario && usuario.Rol == rol;
     }
 }
