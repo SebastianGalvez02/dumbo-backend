@@ -1,0 +1,11 @@
+# Usar con compose.monitoring-exporters.yaml en la VM frontend o réplica.
+name: dumbo-host-monitoring
+services:
+  node-exporter:
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${NODE_EXPORTER_BIND_ADDRESS:?Define la IP privada de esta VM}:9100
+
+  cadvisor:
+    ports:
+      - "${NODE_EXPORTER_BIND_ADDRESS:?Define la IP privada de esta VM}:8085:8080"

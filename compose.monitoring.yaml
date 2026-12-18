@@ -1,0 +1,71 @@
+# Complemento de compose.vm.yaml. Conserva el proyecto y el volumen MySQL existentes.
+services:
+  backend:
+    environment:
+      Metrics__Port: "9464"
+    expose:
+      - "9464"
+
+  db:
+    environment:
+      MYSQL_EXPORTER_PASSWORD: "${MYSQL_EXPORTER_PASSWORD:?Define MYSQL_EXPORTER_PASSWORD en .env}"
+
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    extra_hosts:
+      - "host.docker.internal:${NODE_EXPORTER_GATEWAY:-host-gateway}"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.4.0-ubuntu
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?Define GRAFANA_ADMIN_PASSWORD en .env}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    depends_on:
+      - prometheus
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dumbo-dashboards:ro
+
+  node-exporter:
+    extends:
+      file: compose.monitoring-exporters.yaml
+      service: node-exporter
+
+  cadvisor:
+    extends:
+      file: compose.monitoring-exporters.yaml
+      service: cadvisor
+
+  mysql-exporter:
+    image: prom/mysqld-exporter:v0.21.0
+    restart: unless-stopped
+    command:
+      - --mysqld.address=db:3306
+      - --mysqld.username=dumbo_metrics
+      - --collect.info_schema.schema_size
+      - --exporter.query_timeout=5
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: "${MYSQL_EXPORTER_PASSWORD:?Define MYSQL_EXPORTER_PASSWORD en .env}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  prometheus_data:
+  grafana_data:

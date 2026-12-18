@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using Dumbo.Api.Integrations.Email;
 using Dumbo.Api.Integrations.Pagos;
 using MySqlConnector;
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -129,6 +130,11 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
+// El servidor de métricas tiene su propio puerto, accesible desde la red de Docker.
+var puertoMetricas = builder.Configuration.GetValue<ushort?>("Metrics:Port");
+if (puertoMetricas is > 0)
+    builder.Services.AddMetricServer(options => options.Port = puertoMetricas.Value);
+
 var app = builder.Build();
 
 var origen = app.Services.GetRequiredService<MySqlDataSource>();
@@ -146,6 +152,26 @@ if (app.Configuration.GetValue<bool>("Seeder:Habilitado"))
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
+
+app.UseRouting();
+if (puertoMetricas is > 0)
+{
+    app.UseHttpMetrics();
+    // Registrar el 500 antes de que el servidor procese una excepción no controlada.
+    app.Use(async (context, next) =>
+    {
+        try
+        {
+            await next(context);
+        }
+        catch
+        {
+            if (!context.Response.HasStarted)
+                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            throw;
+        }
+    });
 }
 
 app.UseHttpsRedirection();
